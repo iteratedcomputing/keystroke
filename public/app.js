@@ -3,8 +3,18 @@ import {
   initChat,
   opened as chatOpened,
   render as renderChat,
+  saveUi,
   sessionChanged as chatSessionChanged,
+  uiState,
 } from "./chat.js";
+import {
+  askSelection,
+  editorEdited,
+  initPassages,
+  opened as passagesOpened,
+  renderHighlights,
+  sessionChanged as passagesSessionChanged,
+} from "./passages.js";
 import { displayPath, folderPicked, initLeftSidebar } from "./sidebar-left.js";
 
 const SESSION_KEY = "keystroke.session";
@@ -48,7 +58,10 @@ function applyLayout() {
   $("sidebar-right").hidden = !(on && layout.right);
   $("toggle-right").hidden = !on;
   $("toggle-right").classList.toggle("active", layout.right);
-  if (rightWasHidden && !$("sidebar-right").hidden) chatOpened();
+  if (rightWasHidden && !$("sidebar-right").hidden) {
+    passagesOpened();
+    chatOpened();
+  }
 }
 
 function toggleRight(force) {
@@ -109,6 +122,7 @@ function resetSession() {
   dirty = false;
   saveSession();
   chatSessionChanged();
+  passagesSessionChanged();
 }
 
 async function fetchStatus() {
@@ -163,6 +177,7 @@ function renderWrite() {
   updateWordCount();
   updatePreview();
   updateSaveStatus();
+  renderHighlights();
   show("write");
   $("editor").focus();
   if (timed()) {
@@ -341,6 +356,7 @@ window.keystroke = {
   newPost: () => !$("screen-write").hidden && !timed() && newPost(),
   toggleLeft: () => writing() && toggleLeft(),
   toggleRight: () => writing() && toggleRight(),
+  askSelection: () => writing() && askSelection(),
   folderPicked,
   togglePreview: () => !$("screen-write").hidden && togglePreview(),
   draftsDir: () => status?.draftsDir,
@@ -366,8 +382,10 @@ $("recheck").addEventListener("click", async () => {
 });
 
 function edited() {
+  const before = session.content;
   session.title = $("title").value;
   session.content = $("editor").value;
+  editorEdited(before, session.content);
   dirty = true;
   saveSession();
   updateWordCount();
@@ -397,6 +415,11 @@ document.addEventListener("keydown", (event) => {
   if (key === "b" && !event.shiftKey) {
     event.preventDefault();
     toggleLeft();
+    return;
+  }
+  if (key === "k" && !event.shiftKey) {
+    event.preventDefault();
+    askSelection();
     return;
   }
   if (key === "l" && !event.shiftKey) {
@@ -462,6 +485,17 @@ async function init() {
     config: () => config,
     aiConfigured: status.ai.configured,
   });
+  initPassages({
+    session: () => session,
+    persist: saveSession,
+    draft: () => ({ title: session.title, content: session.content }),
+    config: () => config,
+    openRight: () => toggleRight(true),
+    ui: uiState,
+    setUi: saveUi,
+    renderDraft: renderChat,
+  });
+  if (!$("sidebar-right").hidden) passagesOpened();
   applyLayout();
 }
 

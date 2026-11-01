@@ -126,11 +126,14 @@
             spellcheck="false"
           />
           <div class="panes" id="panes">
-            <textarea
-              id="editor"
-              placeholder="start typing."
-              spellcheck="true"
-            ></textarea>
+            <div class="editor-wrap">
+              <div class="backdrop" id="backdrop" aria-hidden="true"></div>
+              <textarea
+                id="editor"
+                placeholder="start typing."
+                spellcheck="true"
+              ></textarea>
+            </div>
             <article class="preview" id="preview" hidden></article>
           </div>
           <footer>
@@ -153,6 +156,12 @@
           add <code>OPENROUTER_API_KEY=…</code> to <code>.env</code> in the
           keystroke folder, then restart. keys live at openrouter.ai/keys.
         </p>
+        <div class="modes" id="modes">
+          <button class="mode" data-mode="draft">whole draft</button>
+          <button class="mode" data-mode="passages">
+            passages <span class="count" id="passage-count"></span>
+          </button>
+        </div>
         <div class="mode-body" id="mode-draft">
           <div class="tabs" id="model-tabs"></div>
           <div class="tab-head">
@@ -191,9 +200,52 @@
             </div>
           </form>
         </div>
+        <div class="mode-body" id="mode-passages" hidden>
+          <div class="passage-list" id="passage-list"></div>
+          <p class="empty passages-empty" id="passages-empty">
+            select text in the editor and press ⌘K to ask about just that
+            passage. each passage keeps its own thread, and stays highlighted so
+            you can hover it later.
+          </p>
+          <div class="passage-view" id="passage-view" hidden>
+            <div class="tab-head">
+              <button class="subtle" id="passage-back">← all</button>
+              <input
+                id="passage-model"
+                type="text"
+                list="model-options"
+                placeholder="provider/model"
+                autocomplete="off"
+                spellcheck="false"
+              />
+              <button class="subtle danger" id="passage-delete">delete</button>
+            </div>
+            <blockquote class="passage-quote" id="passage-quote"></blockquote>
+            <div class="thread" id="passage-thread"></div>
+            <form class="composer" id="passage-composer">
+              <textarea id="passage-prompt" rows="3"></textarea>
+              <div class="composer-row">
+                <span class="attach dim-inline" id="passage-hint"></span>
+                <button
+                  type="submit"
+                  class="primary"
+                  id="passage-send"
+                  title="⌘↩"
+                >
+                  send
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
         <datalist id="model-options"></datalist>
       </aside>
     </div>
+
+    <button class="ask-button" id="ask-button" hidden>
+      ask about this <kbd>⌘K</kbd>
+    </button>
+    <div class="popover" id="popover" hidden></div>
 
     <script type="module" src="/app.js"></script>
   </body>
