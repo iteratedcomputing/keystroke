@@ -1,7 +1,9 @@
 import Cocoa
 import WebKit
 
-final class AppDelegate: NSObject, NSApplicationDelegate, WKNavigationDelegate, NSWindowDelegate {
+final class AppDelegate: NSObject, NSApplicationDelegate, WKNavigationDelegate, NSWindowDelegate,
+  WKScriptMessageHandler
+{
   private var window: NSWindow!
   private var webView: WKWebView!
   private var server: Process?
@@ -19,6 +21,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, WKNavigationDelegate, 
     }
     let config = WKWebViewConfiguration()
     config.websiteDataStore = .default()
+    config.userContentController.add(self, name: "keystroke")
     webView = WKWebView(frame: .zero, configuration: config)
     webView.navigationDelegate = self
     window = NSWindow(
@@ -108,6 +111,30 @@ final class AppDelegate: NSObject, NSApplicationDelegate, WKNavigationDelegate, 
     decisionHandler(.allow)
   }
 
+  func userContentController(
+    _ controller: WKUserContentController, didReceive message: WKScriptMessage
+  ) {
+    guard let body = message.body as? [String: Any], body["type"] as? String == "pickFolder"
+    else { return }
+    pickFolder(nil)
+  }
+
+  @objc func pickFolder(_ sender: Any?) {
+    let panel = NSOpenPanel()
+    panel.canChooseDirectories = true
+    panel.canChooseFiles = false
+    panel.canCreateDirectories = true
+    panel.allowsMultipleSelection = false
+    panel.prompt = "Save Drafts Here"
+    panel.beginSheetModal(for: window) { response in
+      guard response == .OK, let path = panel.url?.path,
+        let data = try? JSONSerialization.data(withJSONObject: [path]),
+        let json = String(data: data, encoding: .utf8)
+      else { return }
+      self.webView.evaluateJavaScript("window.keystroke?.folderPicked(\(json)[0])")
+    }
+  }
+
   private func call(_ name: String) {
     webView.evaluateJavaScript("window.keystroke?.\(name)()")
   }
@@ -115,6 +142,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate, WKNavigationDelegate, 
   @objc func newPost(_ sender: Any?) { call("newPost") }
   @objc func savePost(_ sender: Any?) { call("save") }
   @objc func togglePreview(_ sender: Any?) { call("togglePreview") }
+  @objc func toggleLeft(_ sender: Any?) { call("toggleLeft") }
+  @objc func toggleRight(_ sender: Any?) { call("toggleRight") }
+  @objc func askSelection(_ sender: Any?) { call("askSelection") }
   @objc func reload(_ sender: Any?) { webView.load(URLRequest(url: url)) }
   @objc func revealDrafts(_ sender: Any?) {
     webView.evaluateJavaScript("window.keystroke?.draftsDir()") { result, _ in
@@ -139,6 +169,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, WKNavigationDelegate, 
     fileMenu.addItem(withTitle: "New", action: #selector(newPost(_:)), keyEquivalent: "n")
     fileMenu.addItem(withTitle: "Save", action: #selector(savePost(_:)), keyEquivalent: "s")
     fileMenu.addItem(withTitle: "Show Drafts Folder", action: #selector(revealDrafts(_:)), keyEquivalent: "o")
+    fileMenu.addItem(withTitle: "Add Save Folder…", action: #selector(pickFolder(_:)), keyEquivalent: "")
     fileMenu.addItem(.separator())
     fileMenu.addItem(withTitle: "Close Window", action: #selector(NSWindow.performClose(_:)), keyEquivalent: "w")
     fileItem.submenu = fileMenu
@@ -159,6 +190,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate, WKNavigationDelegate, 
     let viewItem = NSMenuItem()
     let viewMenu = NSMenu(title: "View")
     viewMenu.addItem(withTitle: "Toggle Preview", action: #selector(togglePreview(_:)), keyEquivalent: "p")
+    viewMenu.addItem(withTitle: "Toggle Folders and Ideas", action: #selector(toggleLeft(_:)), keyEquivalent: "b")
+    viewMenu.addItem(withTitle: "Toggle Feedback", action: #selector(toggleRight(_:)), keyEquivalent: "l")
+    viewMenu.addItem(withTitle: "Ask About Selection", action: #selector(askSelection(_:)), keyEquivalent: "k")
+    viewMenu.addItem(.separator())
     viewMenu.addItem(withTitle: "Reload", action: #selector(reload(_:)), keyEquivalent: "r")
     let fullScreen = viewMenu.addItem(withTitle: "Enter Full Screen", action: #selector(NSWindow.toggleFullScreen(_:)), keyEquivalent: "f")
     fullScreen.keyEquivalentModifierMask = [.command, .control]
