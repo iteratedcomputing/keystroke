@@ -11,6 +11,7 @@ import {
   writeDraft,
 } from "./hook.js";
 import { resolveDraftsDir, saveDraft } from "./drafts.js";
+import { createStore, expandHome, resolveStateDir } from "./store.js";
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const PUBLIC_DIR = path.join(__dirname, "..", "public");
@@ -50,6 +51,28 @@ function readBody(req) {
   });
 }
 
+async function readJsonBody(req, res) {
+  try {
+    const body = JSON.parse(await readBody(req));
+    if (body && typeof body === "object") return body;
+  } catch {}
+  sendJson(res, 400, { error: "invalid json body" });
+  return null;
+}
+
+function previousFiles(body) {
+  const files = {};
+  if (body.files && typeof body.files === "object") {
+    for (const [dir, file] of Object.entries(body.files)) {
+      if (typeof file === "string") files[path.resolve(dir)] = file;
+    }
+  }
+  if (typeof body.file === "string") {
+    files[path.dirname(path.resolve(body.file))] ??= body.file;
+  }
+  return files;
+}
+
 function serveStatic(res, publicDir, urlPath) {
   const relative = urlPath === "/" ? "index.html" : urlPath.slice(1);
   const filePath = path.resolve(publicDir, relative);
@@ -73,8 +96,10 @@ export function createApp({
   publicDir = PUBLIC_DIR,
   env = process.env,
   draftsDir = resolveDraftsDir(env),
+  stateDir = resolveStateDir(env),
 } = {}) {
   const resolvedPublicDir = path.resolve(publicDir);
+  const store = createStore({ dir: stateDir, defaultDraftsDir: draftsDir });
   const markedDir = path.join(__dirname, "..", "node_modules", "marked", "lib");
 
   return http.createServer(async (req, res) => {
@@ -84,33 +109,78 @@ export function createApp({
     const hooks = hookPaths || resolveHookPaths(env);
 
     if (req.method === "GET" && urlPath === "/api/status") {
+      const config = await store.config();
       sendJson(res, 200, {
         version: VERSION,
         hook: hooksStatus(hooks),
-        draftsDir,
+        draftsDir: config.destinations.find((d) => d.enabled).path,
       });
       return;
     }
 
-    if (req.method === "POST" && urlPath === "/api/save") {
-      let body;
-      try {
-        body = JSON.parse(await readBody(req));
-      } catch {
-        sendJson(res, 400, { error: "invalid json body" });
-        return;
+    if (req.method === "GET" && urlPath === "/api/config") {
+      sendJson(res, 200, await store.config());
+      return;
+    }
+
+    if (req.method === "PUT" && urlPath === "/api/config") {
+      const body = await readJsonBody(req, res);
+      if (!body) return;
+      const patch = {};
+      if (body.destinations !== undefined) {
+        if (!Array.isArray(body.destinations)) {
+          sendJson(res, 400, { error: "destinations must be a list" });
+          return;
+        }
+        const relative = body.destinations.find(
+          (d) =>
+            typeof d?.path !== "string" ||
+            !path.isAbsolute(expandHome(d.path.trim())),
+        );
+        if (relative) {
+          sendJson(res, 400, {
+            error: "folders must be absolute paths (or start with ~/)",
+          });
+          return;
+        }
+        patch.destinations = body.destinations;
       }
+      if (body.models !== undefined) {
+        if (!Array.isArray(body.models)) {
+          sendJson(res, 400, { error: "models must be a list" });
+          return;
+        }
+        patch.models = body.models;
+      }
+      sendJson(res, 200, await store.updateConfig(patch));
+      return;
+    }
+
+    if (req.method === "POST" && urlPath === "/api/save") {
+      const body = await readJsonBody(req, res);
+      if (!body) return;
       if (typeof body.content !== "string") {
         sendJson(res, 400, { error: "content is required" });
         return;
       }
-      const file = await saveDraft({
-        dir: draftsDir,
-        title: body.title,
-        content: body.content,
-        file: body.file,
-      });
-      sendJson(res, 200, { file });
+      const config = await store.config();
+      const targets = config.destinations.filter((d) => d.enabled);
+      const previous = previousFiles(body);
+      const files = {};
+      try {
+        for (const { path: dir } of targets) {
+          files[dir] = await saveDraft({
+            dir,
+            title: body.title,
+            content: body.content,
+            file: previous[dir],
+          });
+        }
+      } catch (error) {
+        sendJson(res, 500, { error: error.message, files });
+        return;
+      }
+      sendJson(res, 200, { file: files[targets[0].path], files });
       return;
     }
 
