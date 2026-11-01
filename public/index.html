@@ -35,6 +35,19 @@
         <button class="ghost" id="start-timer" hidden>timer</button>
         <button class="ghost" id="publish" hidden>publish</button>
         <button class="ghost" id="ship-now" hidden>ship now</button>
+        <button
+          class="icon"
+          id="toggle-right"
+          title="feedback (⌘L)"
+          aria-label="toggle feedback sidebar"
+          hidden
+        >
+          <svg viewBox="0 0 20 20" aria-hidden="true">
+            <path
+              d="M4 4.5h12a1.5 1.5 0 0 1 1.5 1.5v7a1.5 1.5 0 0 1-1.5 1.5H9l-4 3v-3H4A1.5 1.5 0 0 1 2.5 13V6A1.5 1.5 0 0 1 4 4.5z"
+            />
+          </svg>
+        </button>
       </div>
     </header>
 
@@ -133,6 +146,53 @@
           <button class="primary" id="write-again">write again</button>
         </section>
       </main>
+
+      <aside class="sidebar right" id="sidebar-right" hidden>
+        <div class="resizer" id="resizer"></div>
+        <p class="notice" id="ai-missing" hidden>
+          add <code>OPENROUTER_API_KEY=…</code> to <code>.env</code> in the
+          keystroke folder, then restart. keys live at openrouter.ai/keys.
+        </p>
+        <div class="mode-body" id="mode-draft">
+          <div class="tabs" id="model-tabs"></div>
+          <div class="tab-head">
+            <input
+              id="tab-model"
+              type="text"
+              list="model-options"
+              placeholder="provider/model"
+              autocomplete="off"
+              spellcheck="false"
+              title="any openrouter model id"
+            />
+            <button class="subtle" id="tab-clear" title="start this tab over">
+              clear
+            </button>
+          </div>
+          <div class="thread" id="draft-thread"></div>
+          <form class="composer" id="draft-composer">
+            <textarea id="draft-prompt" rows="5"></textarea>
+            <div class="composer-row">
+              <label class="attach">
+                <input type="checkbox" id="draft-attach" />
+                include draft
+                <span class="dim-inline" id="draft-attach-words"></span>
+              </label>
+              <button
+                type="button"
+                id="draft-send-all"
+                title="same prompt, every tab (⌘⇧↩)"
+              >
+                send to all
+              </button>
+              <button type="submit" class="primary" id="draft-send" title="⌘↩">
+                send
+              </button>
+            </div>
+          </form>
+        </div>
+        <datalist id="model-options"></datalist>
+      </aside>
     </div>
 
     <script type="module" src="/app.js"></script>

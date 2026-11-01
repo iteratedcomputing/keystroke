@@ -1,4 +1,10 @@
 import { marked } from "/vendor/marked.esm.js";
+import {
+  initChat,
+  opened as chatOpened,
+  render as renderChat,
+  sessionChanged as chatSessionChanged,
+} from "./chat.js";
 import { displayPath, folderPicked, initLeftSidebar } from "./sidebar-left.js";
 
 const SESSION_KEY = "keystroke.session";
@@ -38,6 +44,17 @@ function applyLayout() {
   $("sidebar-left").hidden = !(on && layout.left);
   $("toggle-left").hidden = !on;
   $("toggle-left").classList.toggle("active", layout.left);
+  const rightWasHidden = $("sidebar-right").hidden;
+  $("sidebar-right").hidden = !(on && layout.right);
+  $("toggle-right").hidden = !on;
+  $("toggle-right").classList.toggle("active", layout.right);
+  if (rightWasHidden && !$("sidebar-right").hidden) chatOpened();
+}
+
+function toggleRight(force) {
+  layout.right = force ?? !layout.right;
+  saveLayout();
+  applyLayout();
 }
 
 function toggleLeft() {
@@ -91,6 +108,7 @@ function resetSession() {
   session = blankSession();
   dirty = false;
   saveSession();
+  chatSessionChanged();
 }
 
 async function fetchStatus() {
@@ -322,6 +340,7 @@ window.keystroke = {
   save: () => !$("screen-write").hidden && !timed() && save(),
   newPost: () => !$("screen-write").hidden && !timed() && newPost(),
   toggleLeft: () => writing() && toggleLeft(),
+  toggleRight: () => writing() && toggleRight(),
   folderPicked,
   togglePreview: () => !$("screen-write").hidden && togglePreview(),
   draftsDir: () => status?.draftsDir,
@@ -332,6 +351,7 @@ $("publish").addEventListener("click", () => submit("manual"));
 $("save").addEventListener("click", save);
 $("new-post").addEventListener("click", () => newPost());
 $("toggle-left").addEventListener("click", toggleLeft);
+$("toggle-right").addEventListener("click", () => toggleRight());
 $("start-timer").addEventListener("click", requestTimer);
 $("select-back").addEventListener("click", renderWrite);
 $("setup-back").addEventListener("click", renderWrite);
@@ -353,6 +373,7 @@ function edited() {
   updateWordCount();
   updatePreview();
   updateSaveStatus();
+  renderChat();
 }
 
 $("title").addEventListener("input", edited);
@@ -376,6 +397,11 @@ document.addEventListener("keydown", (event) => {
   if (key === "b" && !event.shiftKey) {
     event.preventDefault();
     toggleLeft();
+    return;
+  }
+  if (key === "l" && !event.shiftKey) {
+    event.preventDefault();
+    toggleRight();
     return;
   }
   if (timed()) return;
@@ -412,14 +438,31 @@ async function init() {
   }
   delete session.file;
   renderWrite();
-  initLeftSidebar({
-    home: status.home,
-    onConfig: () => updateSaveStatus(),
-    onWriteIdea: (idea) => {
-      if (timed()) return;
-      newPost(idea.text);
-    },
-  }).catch((error) => console.error("sidebar", error));
+  let config;
+  try {
+    config = await initLeftSidebar({
+      home: status.home,
+      onConfig: (next) => {
+        config = next;
+        updateSaveStatus();
+      },
+      onWriteIdea: (idea) => {
+        if (timed()) return;
+        newPost(idea.text);
+      },
+    });
+  } catch (error) {
+    console.error("sidebar", error);
+    return;
+  }
+  initChat({
+    session: () => session,
+    persist: saveSession,
+    draft: () => ({ title: session.title, content: session.content }),
+    config: () => config,
+    aiConfigured: status.ai.configured,
+  });
+  applyLayout();
 }
 
 init();
