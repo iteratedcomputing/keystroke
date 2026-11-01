@@ -156,6 +156,31 @@ export function createApp({
       return;
     }
 
+    if (req.method === "GET" && urlPath === "/api/ideas") {
+      sendJson(res, 200, await store.ideas());
+      return;
+    }
+
+    if (req.method === "POST" && urlPath === "/api/ideas") {
+      const body = await readJsonBody(req, res);
+      if (!body) return;
+      const text = typeof body.text === "string" ? body.text.trim() : "";
+      if (!text) {
+        sendJson(res, 400, { error: "text is required" });
+        return;
+      }
+      sendJson(res, 201, await store.addIdea(text));
+      return;
+    }
+
+    if (req.method === "DELETE" && urlPath.startsWith("/api/ideas/")) {
+      const removed = await store.removeIdea(
+        urlPath.slice("/api/ideas/".length),
+      );
+      sendJson(res, removed ? 200 : 404, removed ? {} : { error: "not found" });
+      return;
+    }
+
     if (req.method === "POST" && urlPath === "/api/save") {
       const body = await readJsonBody(req, res);
       if (!body) return;
