@@ -1,6 +1,8 @@
 import { marked } from "/vendor/marked.esm.js";
+import { displayPath, folderPicked, initLeftSidebar } from "./sidebar-left.js";
 
 const SESSION_KEY = "keystroke.session";
+const LAYOUT_KEY = "keystroke.layout";
 const DURATIONS = [10, 15, 30, 45, 60];
 
 const $ = (id) => document.getElementById(id);
@@ -11,6 +13,38 @@ let session = null;
 let ticker = null;
 let submitting = false;
 let dirty = false;
+let layout = { left: false, right: false, ...loadJson(LAYOUT_KEY) };
+
+function loadJson(key) {
+  try {
+    return JSON.parse(localStorage.getItem(key)) ?? {};
+  } catch {
+    return {};
+  }
+}
+
+function saveLayout() {
+  try {
+    localStorage.setItem(LAYOUT_KEY, JSON.stringify(layout));
+  } catch {}
+}
+
+function writing() {
+  return !$("screen-write").hidden;
+}
+
+function applyLayout() {
+  const on = writing();
+  $("sidebar-left").hidden = !(on && layout.left);
+  $("toggle-left").hidden = !on;
+  $("toggle-left").classList.toggle("active", layout.left);
+}
+
+function toggleLeft() {
+  layout.left = !layout.left;
+  saveLayout();
+  applyLayout();
+}
 
 function timed() {
   return Boolean(session?.deadline);
@@ -28,6 +62,7 @@ function show(name) {
     $(id).hidden = !(writing && !timed());
   }
   $("publish").hidden = !(writing && !timed() && status?.hook.configured);
+  applyLayout();
 }
 
 function blankSession() {
@@ -36,7 +71,7 @@ function blankSession() {
     durationMinutes: null,
     title: "",
     content: "",
-    file: null,
+    files: {},
   };
 }
 
@@ -144,10 +179,12 @@ function updatePreview() {
 }
 
 function updateSaveStatus() {
-  const file = session.file;
-  $("save-status").textContent = file
-    ? `${dirty ? "edited since save" : "saved"} · ${file}`
-    : "";
+  const files = Object.values(session.files);
+  const state = dirty ? "edited since save" : "saved";
+  const where =
+    files.length === 1 ? displayPath(files[0]) : `${files.length} folders`;
+  $("save-status").textContent = files.length ? `${state} · ${where}` : "";
+  $("save-status").title = files.map(displayPath).join("\n");
 }
 
 async function save() {
@@ -159,12 +196,12 @@ async function save() {
       body: JSON.stringify({
         title: session.title,
         content: session.content,
-        file: session.file,
+        files: session.files,
       }),
     });
     const body = await res.json();
     if (!res.ok) throw new Error(body.error);
-    session.file = body.file;
+    session.files = body.files;
     dirty = false;
     saveSession();
     updateSaveStatus();
@@ -175,9 +212,11 @@ async function save() {
   }
 }
 
-async function newPost() {
+async function newPost(title = "") {
   if (!(await save())) return;
   resetSession();
+  session.title = title;
+  saveSession();
   renderWrite();
 }
 
@@ -282,6 +321,8 @@ $("preview-toggle").addEventListener("click", togglePreview);
 window.keystroke = {
   save: () => !$("screen-write").hidden && !timed() && save(),
   newPost: () => !$("screen-write").hidden && !timed() && newPost(),
+  toggleLeft: () => writing() && toggleLeft(),
+  folderPicked,
   togglePreview: () => !$("screen-write").hidden && togglePreview(),
   draftsDir: () => status?.draftsDir,
 };
@@ -289,7 +330,8 @@ window.keystroke = {
 $("ship-now").addEventListener("click", () => submit("manual"));
 $("publish").addEventListener("click", () => submit("manual"));
 $("save").addEventListener("click", save);
-$("new-post").addEventListener("click", newPost);
+$("new-post").addEventListener("click", () => newPost());
+$("toggle-left").addEventListener("click", toggleLeft);
 $("start-timer").addEventListener("click", requestTimer);
 $("select-back").addEventListener("click", renderWrite);
 $("setup-back").addEventListener("click", renderWrite);
@@ -329,8 +371,14 @@ $("editor").addEventListener("keydown", (event) => {
 
 document.addEventListener("keydown", (event) => {
   if (!event.metaKey && !event.ctrlKey) return;
-  if ($("screen-write").hidden || timed()) return;
+  if (!writing()) return;
   const key = event.key.toLowerCase();
+  if (key === "b" && !event.shiftKey) {
+    event.preventDefault();
+    toggleLeft();
+    return;
+  }
+  if (timed()) return;
   if (key === "s") {
     event.preventDefault();
     save();
@@ -357,7 +405,21 @@ async function init() {
   }
   $("version").textContent = `v${status.version}`;
   session = { ...blankSession(), ...(loadSession() ?? {}) };
+  if (session.file && !Object.keys(session.files).length) {
+    session.files = {
+      [session.file.slice(0, session.file.lastIndexOf("/"))]: session.file,
+    };
+  }
+  delete session.file;
   renderWrite();
+  initLeftSidebar({
+    home: status.home,
+    onConfig: () => updateSaveStatus(),
+    onWriteIdea: (idea) => {
+      if (timed()) return;
+      newPost(idea.text);
+    },
+  }).catch((error) => console.error("sidebar", error));
 }
 
 init();

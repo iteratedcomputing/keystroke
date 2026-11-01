@@ -9,9 +9,23 @@
   </head>
   <body>
     <header>
-      <div class="wordmark">
-        <img class="logo" src="/logo.svg" alt="" />
-        keystroke<span class="version" id="version"></span>
+      <div class="header-left">
+        <button
+          class="icon"
+          id="toggle-left"
+          title="folders and ideas (⌘B)"
+          aria-label="toggle folders and ideas"
+          hidden
+        >
+          <svg viewBox="0 0 20 20" aria-hidden="true">
+            <rect x="2.5" y="3.5" width="15" height="13" rx="2.5" />
+            <path d="M7.5 3.5v13" />
+          </svg>
+        </button>
+        <div class="wordmark">
+          <img class="logo" src="/logo.svg" alt="" />
+          keystroke<span class="version" id="version"></span>
+        </div>
       </div>
       <div class="timer" id="timer" hidden>--:--</div>
       <div class="actions">
@@ -24,67 +38,102 @@
       </div>
     </header>
 
-    <main>
-      <section id="screen-setup" hidden>
-        <h1>no hook, no words</h1>
-        <p>
-          keystroke refuses to let you write until it knows where your post goes
-          when time runs out. point it at an executable:
-        </p>
-        <pre id="setup-snippet"></pre>
-        <p class="dim">
-          the hook receives the markdown file path as <code>$1</code>, plus
-          <code>KEYSTROKE_TITLE</code>, <code>KEYSTROKE_SLUG</code>, and
-          <code>KEYSTROKE_DURATION_MINUTES</code>. exit 0 means published.
-        </p>
-        <p class="dim">
-          just exploring? restart with <code>make demo</code> to use the bundled
-          word-count hook. it counts your words and publishes nothing.
-        </p>
-        <div class="row">
-          <button class="primary" id="recheck">check again</button>
-          <button id="setup-back">back to editor</button>
+    <div class="workspace">
+      <aside class="sidebar left" id="sidebar-left" hidden>
+        <div class="panel">
+          <h2>save to</h2>
+          <ul class="destinations" id="destinations"></ul>
+          <form class="inline-form" id="destination-form">
+            <input
+              id="destination-input"
+              type="text"
+              placeholder="~/path/to/folder"
+              autocomplete="off"
+              spellcheck="false"
+            />
+            <button type="submit">add</button>
+          </form>
+          <button class="subtle" id="pick-folder" hidden>choose folder…</button>
+          <p class="error" id="destination-error" hidden></p>
         </div>
-      </section>
-
-      <section id="screen-select" hidden>
-        <h1>how long do you have?</h1>
-        <p class="dim">
-          when the clock hits zero, your post ships. no extensions.
-        </p>
-        <div class="durations" id="durations"></div>
-        <button id="select-back">back to editor</button>
-      </section>
-
-      <section id="screen-write" hidden>
-        <input
-          id="title"
-          type="text"
-          placeholder="title"
-          autocomplete="off"
-          spellcheck="false"
-        />
-        <div class="panes" id="panes">
-          <textarea
-            id="editor"
-            placeholder="start typing."
-            spellcheck="true"
-          ></textarea>
-          <article class="preview" id="preview" hidden></article>
+        <div class="panel grow">
+          <h2>ideas <span class="count" id="idea-count"></span></h2>
+          <form id="idea-form">
+            <textarea
+              id="idea-input"
+              rows="2"
+              placeholder="jot an idea. enter to save"
+            ></textarea>
+          </form>
+          <ul class="ideas" id="ideas"></ul>
+          <p class="empty" id="ideas-empty">
+            nothing yet. ideas you save here stick around between drafts.
+          </p>
         </div>
-        <footer>
-          <span id="word-count">0 words</span>
-          <span id="save-status"></span>
-        </footer>
-      </section>
+      </aside>
 
-      <section id="screen-done" hidden>
-        <h1 id="done-heading"></h1>
-        <p id="done-message"></p>
-        <pre id="done-output" hidden></pre>
-        <button class="primary" id="write-again">write again</button>
-      </section>
-    </main>
+      <main>
+        <section id="screen-setup" hidden>
+          <h1>no hook, no words</h1>
+          <p>
+            keystroke refuses to let you write until it knows where your post
+            goes when time runs out. point it at an executable:
+          </p>
+          <pre id="setup-snippet"></pre>
+          <p class="dim">
+            the hook receives the markdown file path as <code>$1</code>, plus
+            <code>KEYSTROKE_TITLE</code>, <code>KEYSTROKE_SLUG</code>, and
+            <code>KEYSTROKE_DURATION_MINUTES</code>. exit 0 means published.
+          </p>
+          <p class="dim">
+            just exploring? restart with <code>make demo</code> to use the
+            bundled word-count hook. it counts your words and publishes nothing.
+          </p>
+          <div class="row">
+            <button class="primary" id="recheck">check again</button>
+            <button id="setup-back">back to editor</button>
+          </div>
+        </section>
+
+        <section id="screen-select" hidden>
+          <h1>how long do you have?</h1>
+          <p class="dim">
+            when the clock hits zero, your post ships. no extensions.
+          </p>
+          <div class="durations" id="durations"></div>
+          <button id="select-back">back to editor</button>
+        </section>
+
+        <section id="screen-write" hidden>
+          <input
+            id="title"
+            type="text"
+            placeholder="title"
+            autocomplete="off"
+            spellcheck="false"
+          />
+          <div class="panes" id="panes">
+            <textarea
+              id="editor"
+              placeholder="start typing."
+              spellcheck="true"
+            ></textarea>
+            <article class="preview" id="preview" hidden></article>
+          </div>
+          <footer>
+            <span id="word-count">0 words</span>
+            <span id="save-status"></span>
+          </footer>
+        </section>
+
+        <section id="screen-done" hidden>
+          <h1 id="done-heading"></h1>
+          <p id="done-message"></p>
+          <pre id="done-output" hidden></pre>
+          <button class="primary" id="write-again">write again</button>
+        </section>
+      </main>
+    </div>
 
     <script type="module" src="/app.js"></script>
   </body>

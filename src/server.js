@@ -1,6 +1,7 @@
 import http from "node:http";
 import { execFile } from "node:child_process";
 import { createReadStream, existsSync, readFileSync, statSync } from "node:fs";
+import { homedir } from "node:os";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import {
@@ -120,6 +121,7 @@ export function createApp({
         version: VERSION,
         hook: hooksStatus(hooks),
         draftsDir: config.destinations.find((d) => d.enabled).path,
+        home: homedir(),
         ai: { configured: openrouter.configured },
       });
       return;
