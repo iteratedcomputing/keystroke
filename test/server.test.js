@@ -339,3 +339,119 @@ test("ideas can be added, listed newest first, and removed", async (t) => {
   });
   assert.equal(missing.status, 404);
 });
+
+function fakeFetch(handler) {
+  const calls = [];
+  const impl = async (url, init) => {
+    calls.push({ url, init });
+    return handler(url, init);
+  };
+  return { impl, calls };
+}
+
+test("chat without an api key explains how to configure it", async (t) => {
+  const app = createApp({ env: {}, stateDir: tempDir("state") });
+  t.after(() => app.close());
+  const base = await listen(app);
+  const status = await (await fetch(`${base}/api/status`)).json();
+  assert.equal(status.ai.configured, false);
+  const res = await fetch(`${base}/api/chat`, {
+    method: "POST",
+    body: JSON.stringify({
+      model: "a/b",
+      messages: [{ role: "user", content: "hi" }],
+    }),
+  });
+  assert.equal(res.status, 503);
+  assert.match((await res.json()).error, /OPENROUTER_API_KEY/);
+});
+
+test("chat validates the request", async (t) => {
+  const app = createApp({
+    env: { OPENROUTER_API_KEY: "k" },
+    stateDir: tempDir("state"),
+  });
+  t.after(() => app.close());
+  const base = await listen(app);
+  const res = await fetch(`${base}/api/chat`, {
+    method: "POST",
+    body: JSON.stringify({ model: "a/b", messages: [{ role: "x" }] }),
+  });
+  assert.equal(res.status, 400);
+});
+
+test("chat streams the openrouter response through", async (t) => {
+  const stream =
+    'data: {"choices":[{"delta":{"content":"hi"}}]}\n\ndata: [DONE]\n\n';
+  const { impl, calls } = fakeFetch(
+    () => new Response(stream, { status: 200 }),
+  );
+  const app = createApp({
+    env: { OPENROUTER_API_KEY: "secret" },
+    stateDir: tempDir("state"),
+    fetchImpl: impl,
+  });
+  t.after(() => app.close());
+  const base = await listen(app);
+  const res = await fetch(`${base}/api/chat`, {
+    method: "POST",
+    body: JSON.stringify({
+      model: "a/b",
+      messages: [{ role: "user", content: "hello" }],
+    }),
+  });
+  assert.equal(res.status, 200);
+  assert.equal(res.headers.get("content-type"), "text/event-stream");
+  assert.equal(await res.text(), stream);
+  assert.equal(calls[0].init.headers.authorization, "Bearer secret");
+  const sent = JSON.parse(calls[0].init.body);
+  assert.equal(sent.model, "a/b");
+  assert.equal(sent.stream, true);
+});
+
+test("chat surfaces openrouter errors", async (t) => {
+  const { impl } = fakeFetch(
+    () =>
+      new Response(JSON.stringify({ error: { message: "no such model" } }), {
+        status: 404,
+      }),
+  );
+  const app = createApp({
+    env: { OPENROUTER_API_KEY: "secret" },
+    stateDir: tempDir("state"),
+    fetchImpl: impl,
+  });
+  t.after(() => app.close());
+  const base = await listen(app);
+  const res = await fetch(`${base}/api/chat`, {
+    method: "POST",
+    body: JSON.stringify({
+      model: "nope/nope",
+      messages: [{ role: "user", content: "hello" }],
+    }),
+  });
+  assert.equal(res.status, 404);
+  assert.equal((await res.json()).error, "no such model");
+});
+
+test("models are listed newest first without batch variants", async (t) => {
+  const { impl, calls } = fakeFetch(() =>
+    Response.json({
+      data: [
+        { id: "a/old", name: "Old", created: 1 },
+        { id: "a/new", name: "New", created: 2 },
+        { id: "a/new:batch", name: "New batch", created: 2 },
+      ],
+    }),
+  );
+  const app = createApp({ stateDir: tempDir("state"), fetchImpl: impl });
+  t.after(() => app.close());
+  const base = await listen(app);
+  const first = await (await fetch(`${base}/api/models`)).json();
+  assert.deepEqual(
+    first.map((m) => m.id),
+    ["a/new", "a/old"],
+  );
+  await fetch(`${base}/api/models`);
+  assert.equal(calls.length, 1);
+});

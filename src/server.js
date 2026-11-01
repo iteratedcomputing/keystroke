@@ -11,6 +11,7 @@ import {
   writeDraft,
 } from "./hook.js";
 import { resolveDraftsDir, saveDraft } from "./drafts.js";
+import { createOpenRouter, validateChat } from "./openrouter.js";
 import { createStore, expandHome, resolveStateDir } from "./store.js";
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
@@ -97,9 +98,14 @@ export function createApp({
   env = process.env,
   draftsDir = resolveDraftsDir(env),
   stateDir = resolveStateDir(env),
+  fetchImpl = fetch,
 } = {}) {
   const resolvedPublicDir = path.resolve(publicDir);
   const store = createStore({ dir: stateDir, defaultDraftsDir: draftsDir });
+  const openrouter = createOpenRouter({
+    apiKey: env.OPENROUTER_API_KEY,
+    fetchImpl,
+  });
   const markedDir = path.join(__dirname, "..", "node_modules", "marked", "lib");
 
   return http.createServer(async (req, res) => {
@@ -114,6 +120,7 @@ export function createApp({
         version: VERSION,
         hook: hooksStatus(hooks),
         draftsDir: config.destinations.find((d) => d.enabled).path,
+        ai: { configured: openrouter.configured },
       });
       return;
     }
@@ -153,6 +160,32 @@ export function createApp({
         patch.models = body.models;
       }
       sendJson(res, 200, await store.updateConfig(patch));
+      return;
+    }
+
+    if (req.method === "POST" && urlPath === "/api/chat") {
+      const body = await readJsonBody(req, res);
+      if (!body) return;
+      const invalid = validateChat(body);
+      if (invalid) {
+        sendJson(res, 400, { error: invalid });
+        return;
+      }
+      const controller = new AbortController();
+      res.on("close", () => {
+        if (!res.writableFinished) controller.abort();
+      });
+      const failure = await openrouter.streamChat(body, res, controller.signal);
+      if (failure) sendJson(res, failure.status, { error: failure.error });
+      return;
+    }
+
+    if (req.method === "GET" && urlPath === "/api/models") {
+      try {
+        sendJson(res, 200, await openrouter.models());
+      } catch (error) {
+        sendJson(res, 502, { error: error.message });
+      }
       return;
     }
 
@@ -269,6 +302,8 @@ function openBrowser(url) {
 }
 
 if (process.argv[1] === fileURLToPath(import.meta.url)) {
+  const envFile = path.join(__dirname, "..", ".env");
+  if (existsSync(envFile)) process.loadEnvFile(envFile);
   const hookArgs = parseHookArgs(process.argv.slice(2));
   const env = { ...process.env, ...hookArgs };
   const port = Number(process.env.PORT) || 7777;

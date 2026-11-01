@@ -5,3 +5,4 @@ node_modules/
 /hook
 hooks/local/
 /build/
+.env
