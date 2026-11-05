@@ -42,6 +42,11 @@ the browser; folders and your model tabs are kept in
 the hook is only needed to publish or start a timer. a timer with nowhere to
 ship to is just a draft, so keystroke shows setup instructions instead.
 
+## editing
+
+- select text and type a bracket, parenthesis, or quote to wrap the
+  selection in the pair instead of replacing it
+
 ## examples
 
 ![editor](docs/screenshots/write.png)

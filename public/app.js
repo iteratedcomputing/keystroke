@@ -16,6 +16,7 @@ import {
   sessionChanged as passagesSessionChanged,
 } from "./passages.js";
 import { displayPath, folderPicked, initLeftSidebar } from "./sidebar-left.js";
+import { applyEdit, wrapSelection } from "./editing.js";
 
 const SESSION_KEY = "keystroke.session";
 const LAYOUT_KEY = "keystroke.layout";
@@ -398,6 +399,15 @@ $("title").addEventListener("input", edited);
 $("editor").addEventListener("input", edited);
 
 $("editor").addEventListener("keydown", (event) => {
+  if (!event.metaKey && !event.ctrlKey && !event.altKey && !event.isComposing) {
+    const { selectionStart, selectionEnd, value } = event.target;
+    const wrap = wrapSelection(value, selectionStart, selectionEnd, event.key);
+    if (wrap) {
+      event.preventDefault();
+      applyEdit(event.target, wrap);
+      return;
+    }
+  }
   if (event.key === "Tab") {
     event.preventDefault();
     const editor = event.target;
