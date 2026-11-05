@@ -145,6 +145,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, WKNavigationDelegate, 
   @objc func toggleLeft(_ sender: Any?) { call("toggleLeft") }
   @objc func toggleRight(_ sender: Any?) { call("toggleRight") }
   @objc func askSelection(_ sender: Any?) { call("askSelection") }
+  @objc func insertLink(_ sender: Any?) { call("insertLink") }
   @objc func reload(_ sender: Any?) { webView.load(URLRequest(url: url)) }
   @objc func revealDrafts(_ sender: Any?) {
     webView.evaluateJavaScript("window.keystroke?.draftsDir()") { result, _ in
@@ -184,6 +185,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate, WKNavigationDelegate, 
     editMenu.addItem(withTitle: "Copy", action: #selector(NSText.copy(_:)), keyEquivalent: "c")
     editMenu.addItem(withTitle: "Paste", action: #selector(NSText.paste(_:)), keyEquivalent: "v")
     editMenu.addItem(withTitle: "Select All", action: #selector(NSText.selectAll(_:)), keyEquivalent: "a")
+    editMenu.addItem(.separator())
+    editMenu.addItem(withTitle: "Insert Link", action: #selector(insertLink(_:)), keyEquivalent: "k")
     editItem.submenu = editMenu
     main.addItem(editItem)
 
@@ -192,7 +195,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, WKNavigationDelegate, 
     viewMenu.addItem(withTitle: "Toggle Preview", action: #selector(togglePreview(_:)), keyEquivalent: "p")
     viewMenu.addItem(withTitle: "Toggle Folders and Ideas", action: #selector(toggleLeft(_:)), keyEquivalent: "b")
     viewMenu.addItem(withTitle: "Toggle Feedback", action: #selector(toggleRight(_:)), keyEquivalent: "l")
-    viewMenu.addItem(withTitle: "Ask About Selection", action: #selector(askSelection(_:)), keyEquivalent: "k")
+    viewMenu.addItem(withTitle: "Ask About Selection", action: #selector(askSelection(_:)), keyEquivalent: "K")
     viewMenu.addItem(.separator())
     viewMenu.addItem(withTitle: "Reload", action: #selector(reload(_:)), keyEquivalent: "r")
     let fullScreen = viewMenu.addItem(withTitle: "Enter Full Screen", action: #selector(NSWindow.toggleFullScreen(_:)), keyEquivalent: "f")

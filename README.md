@@ -30,7 +30,7 @@ zero your post ships through a hook you provide. no extensions.
   model about the whole draft. each tab is a model, so `send to all` runs the
   same prompt against several side by side. the default prompt asks for
   structured feedback on clarity, structure, and turns of phrase
-- **passages**: select text and press cmd+k to ask about just that passage.
+- **passages**: select text and press cmd+shift+k to ask about just that passage.
   it gets its own thread under `passages`, stays highlighted in the editor as
   you keep writing, and shows the latest reply when you hover it
 
@@ -46,6 +46,9 @@ ship to is just a draft, so keystroke shows setup instructions instead.
 
 - select text and type a bracket, parenthesis, or quote to wrap the
   selection in the pair instead of replacing it
+- cmd+k inserts a markdown link. with text selected it becomes the link text
+  and the `url` placeholder is selected for you to type over; a selected url
+  becomes the link target instead
 
 ## examples
 
@@ -111,7 +114,7 @@ the app remembers this checkout's path and your node, so `./hook` and
 `hooks/local/` work the same as with `make dev`. rebuild after moving the
 repo or switching node versions. menu shortcuts: cmd+n new, cmd+s save,
 cmd+o show the drafts folder, cmd+p toggle preview, cmd+b folders and
-ideas, cmd+l feedback, cmd+k ask about the selection. `choose folder…` in
+ideas, cmd+l feedback, cmd+k insert a link, cmd+shift+k ask about the selection. `choose folder…` in
 the left sidebar opens a native folder picker. server output goes to
 `~/Library/Logs/keystroke.log`.
 

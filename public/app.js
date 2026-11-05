@@ -16,7 +16,7 @@ import {
   sessionChanged as passagesSessionChanged,
 } from "./passages.js";
 import { displayPath, folderPicked, initLeftSidebar } from "./sidebar-left.js";
-import { applyEdit, wrapSelection } from "./editing.js";
+import { applyEdit, linkEdit, wrapSelection } from "./editing.js";
 
 const SESSION_KEY = "keystroke.session";
 const LAYOUT_KEY = "keystroke.layout";
@@ -342,6 +342,13 @@ function renderDone({ ok, heading, message, output }) {
   show("done");
 }
 
+function insertLink() {
+  const editor = $("editor");
+  if (editor.disabled || document.activeElement !== editor) return;
+  const { selectionStart, selectionEnd, value } = editor;
+  applyEdit(editor, linkEdit(value, selectionStart, selectionEnd));
+}
+
 function togglePreview() {
   const preview = $("preview");
   preview.hidden = !preview.hidden;
@@ -358,6 +365,7 @@ window.keystroke = {
   toggleLeft: () => writing() && toggleLeft(),
   toggleRight: () => writing() && toggleRight(),
   askSelection: () => writing() && askSelection(),
+  insertLink: () => writing() && insertLink(),
   folderPicked,
   togglePreview: () => !$("screen-write").hidden && togglePreview(),
   draftsDir: () => status?.draftsDir,
@@ -427,9 +435,10 @@ document.addEventListener("keydown", (event) => {
     toggleLeft();
     return;
   }
-  if (key === "k" && !event.shiftKey) {
+  if (key === "k") {
     event.preventDefault();
-    askSelection();
+    if (event.shiftKey) askSelection();
+    else insertLink();
     return;
   }
   if (key === "l" && !event.shiftKey) {
