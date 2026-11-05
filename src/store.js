@@ -1,4 +1,3 @@
-import { randomUUID } from "node:crypto";
 import { mkdir, readFile, rename, writeFile } from "node:fs/promises";
 import { homedir } from "node:os";
 import path from "node:path";
@@ -81,15 +80,9 @@ async function writeJson(file, value) {
 
 export function createStore({ dir, defaultDraftsDir }) {
   const configFile = path.join(dir, "config.json");
-  const ideasFile = path.join(dir, "ideas.json");
 
   async function config() {
     return normalizeConfig(await readJson(configFile, {}), defaultDraftsDir);
-  }
-
-  async function ideas() {
-    const list = await readJson(ideasFile, []);
-    return Array.isArray(list) ? list : [];
   }
 
   return {
@@ -101,22 +94,6 @@ export function createStore({ dir, defaultDraftsDir }) {
       );
       await writeJson(configFile, next);
       return next;
-    },
-    ideas,
-    async addIdea(text) {
-      const idea = {
-        id: randomUUID(),
-        text,
-        createdAt: new Date().toISOString(),
-      };
-      await writeJson(ideasFile, [idea, ...(await ideas())]);
-      return idea;
-    },
-    async removeIdea(id) {
-      const list = await ideas();
-      const next = list.filter((idea) => idea.id !== id);
-      await writeJson(ideasFile, next);
-      return next.length !== list.length;
     },
   };
 }

@@ -6,3 +6,4 @@ node_modules/
 hooks/local/
 /build/
 .env
+ideas/

@@ -95,9 +95,9 @@ function renderIdeas() {
   list.replaceChildren();
   for (const idea of ideas) {
     const item = el("li");
-    item.append(el("p", "text", idea.text));
+    item.append(el("p", "text", idea.title));
     const actions = el("div", "idea-actions");
-    const date = new Date(idea.createdAt);
+    const date = new Date(idea.created);
     actions.append(
       el(
         "span",
@@ -109,7 +109,7 @@ function renderIdeas() {
     write.title = "start a new draft from this idea";
     write.addEventListener("click", () => handlers.onWriteIdea?.(idea));
     const remove = el("button", "remove", "×");
-    remove.title = "delete idea";
+    remove.title = "archive idea";
     remove.addEventListener("click", async () => {
       await api.del(`/api/ideas/${idea.id}`);
       ideas = ideas.filter((i) => i.id !== idea.id);
@@ -125,9 +125,9 @@ function renderIdeas() {
 
 async function addIdea() {
   const input = $("idea-input");
-  const text = input.value.trim();
-  if (!text) return;
-  const idea = await api.post("/api/ideas", { text });
+  const title = input.value.trim();
+  if (!title) return;
+  const idea = await api.post("/api/ideas", { title });
   ideas = [idea, ...ideas];
   input.value = "";
   renderIdeas();

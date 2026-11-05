@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { chmodSync, mkdtempSync, writeFileSync } from "node:fs";
+import { chmodSync, existsSync, mkdtempSync, writeFileSync } from "node:fs";
 import { readFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import path from "node:path";
@@ -9,6 +9,9 @@ import { parseHookArgs } from "../src/hook.js";
 
 process.env.KEYSTROKE_STATE_DIR = mkdtempSync(
   path.join(tmpdir(), "keystroke-state-"),
+);
+process.env.KEYSTROKE_IDEAS_DIR = mkdtempSync(
+  path.join(tmpdir(), "keystroke-ideas-"),
 );
 
 function tempDir(prefix) {
@@ -312,32 +315,48 @@ test("save writes to every enabled destination", async (t) => {
   assert.equal(await readFile(again.files[second], "utf8"), "two");
 });
 
-test("ideas can be added, listed newest first, and removed", async (t) => {
-  const app = createApp({ stateDir: tempDir("state") });
+test("ideas are markdown files that can be added, listed, and archived", async (t) => {
+  const ideasDir = tempDir("ideas");
+  writeFileSync(
+    path.join(ideasDir, "timing-luck.md"),
+    "---\nstage: developed\ncreated: 2026-01-01\n---\n\n# Timing Luck\n\nnotes\n",
+  );
+  const app = createApp({ stateDir: tempDir("state"), ideasDir });
   t.after(() => app.close());
   const base = await listen(app);
-  const add = (text) =>
+  const add = (title) =>
     fetch(`${base}/api/ideas`, {
       method: "POST",
-      body: JSON.stringify({ text }),
+      body: JSON.stringify({ title }),
     });
   assert.equal((await add("   ")).status, 400);
-  const first = await (await add(" on gardening ")).json();
-  assert.equal(first.text, "on gardening");
-  await add("on bikes");
+  const added = await (await add(" On Gardening ")).json();
+  assert.equal(added.id, "on-gardening");
+  assert.match(
+    await readFile(path.join(ideasDir, "on-gardening.md"), "utf8"),
+    /# On Gardening\n$/,
+  );
   const list = await (await fetch(`${base}/api/ideas`)).json();
   assert.deepEqual(
-    list.map((idea) => idea.text),
-    ["on bikes", "on gardening"],
+    list.map(({ title, stage }) => [title, stage]),
+    [
+      ["On Gardening", "new idea"],
+      ["Timing Luck", "developed"],
+    ],
   );
-  const del = await fetch(`${base}/api/ideas/${first.id}`, {
+  const del = await fetch(`${base}/api/ideas/on-gardening`, {
     method: "DELETE",
   });
   assert.equal(del.status, 200);
-  const missing = await fetch(`${base}/api/ideas/${first.id}`, {
+  assert.ok(existsSync(path.join(ideasDir, "archive", "on-gardening.md")));
+  const missing = await fetch(`${base}/api/ideas/on-gardening`, {
     method: "DELETE",
   });
   assert.equal(missing.status, 404);
+  const escape = await fetch(`${base}/api/ideas/..%2Fsecret`, {
+    method: "DELETE",
+  });
+  assert.equal(escape.status, 404);
 });
 
 function fakeFetch(handler) {
