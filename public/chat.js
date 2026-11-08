@@ -1,5 +1,6 @@
 import { api } from "./api.js";
 import { DRAFT_PROMPT, draftMessage } from "./prompts.js";
+import { publishedPosts } from "./published.js";
 import {
   isRunning,
   newId,
@@ -140,7 +141,10 @@ function renderComposer() {
   $("draft-send").textContent = running ? "stop" : "send";
   $("draft-send").classList.toggle("primary", !running);
   $("draft-send-all").disabled = chat().tabs.every((t) => isRunning(t.id));
-  $("draft-attach-words").textContent = `${words(ctx.draft().content)} words`;
+  const posts = publishedPosts().length;
+  $("draft-attach-words").textContent = posts
+    ? `${words(ctx.draft().content)} words · ${posts} published post${posts === 1 ? "" : "s"} as context`
+    : `${words(ctx.draft().content)} words`;
 }
 
 export function render() {

@@ -3,6 +3,7 @@ import { api } from "./api.js";
 const $ = (id) => document.getElementById(id);
 
 let posts = [];
+let onChange = () => {};
 
 export function publishedPosts() {
   return posts;
@@ -39,6 +40,7 @@ function render(message = "") {
   $("published-status").textContent =
     message || (posts.length ? "" : "no posts synced yet.");
   $("published-status").hidden = !$("published-status").textContent;
+  onChange();
 }
 
 async function sync() {
@@ -55,8 +57,9 @@ async function sync() {
   }
 }
 
-export async function initPublished(status) {
+export async function initPublished(status, changed) {
   if (!status.substack?.configured) return;
+  onChange = changed;
   $("published-panel").hidden = false;
   $("published-sync").title = `pull posts from ${status.substack.publication}`;
   $("published-sync").addEventListener("click", sync);

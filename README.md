@@ -43,7 +43,9 @@ gitignored. env overrides: `KEYSTROKE_HOOK`, `KEYSTROKE_DRAFTS_DIR`,
   and anything below is your notes. `×` moves it to `ideas/archive/`
 - **published** (left): set `KEYSTROKE_SUBSTACK` (e.g. `krmannix.substack.com`)
   in `.env` and keystroke syncs your substack posts from its rss feed into
-  `published/` (gitignored, one markdown file per post) each time it opens
+  `published/` (gitignored, one markdown file per post) each time it opens.
+  every feedback and passage request includes them so models can match your
+  voice and point out connections to what you've already written
 - **feedback** (cmd+l, right): chat with any [openrouter](https://openrouter.ai)
   model about the whole draft. each tab is a model, so `send to all` runs the
   same prompt against several side by side. the default prompt asks for

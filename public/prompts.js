@@ -9,6 +9,27 @@ export const SYSTEM_PROMPT = [
   "Leave new empty to suggest a deletion.",
 ].join(" ");
 
+function attribute(value) {
+  return String(value).replace(/"/g, "'");
+}
+
+export function systemPrompt(published = []) {
+  if (!published.length) return SYSTEM_PROMPT;
+  const essays = published.map(
+    (post) =>
+      `<published title="${attribute(post.title)}" date="${post.date}" url="${post.url}">\n${post.content}\n</published>`,
+  );
+  return [
+    SYSTEM_PROMPT,
+    "",
+    "For reference, these are essays the writer has already published.",
+    "Use them to match their voice, point out connections to or contradictions with earlier posts, and flag arguments they have already made.",
+    "Never suggest edits to these essays: edit blocks must quote the current draft only.",
+    "",
+    ...essays,
+  ].join("\n");
+}
+
 export const DRAFT_PROMPT = `Give me structured feedback on this draft:
 
 1. Clarity: is the main point clear? Where would a reader get lost?

@@ -529,7 +529,7 @@ async function init() {
     renderDraft: renderChat,
   });
   initSuggestions({ editor, session: () => session, persist: saveSession });
-  initPublished(status);
+  initPublished(status, renderChat);
   onThreadsChanged(renderSuggestions);
   if (!$("sidebar-right").hidden) passagesOpened();
   applyLayout();
