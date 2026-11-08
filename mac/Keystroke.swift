@@ -114,9 +114,22 @@ final class AppDelegate: NSObject, NSApplicationDelegate, WKNavigationDelegate, 
   func userContentController(
     _ controller: WKUserContentController, didReceive message: WKScriptMessage
   ) {
-    guard let body = message.body as? [String: Any], body["type"] as? String == "pickFolder"
-    else { return }
-    pickFolder(nil)
+    guard let body = message.body as? [String: Any] else { return }
+    switch body["type"] as? String {
+    case "pickFolder": pickFolder(nil)
+    case "copy": copy(html: body["html"] as? String ?? "", text: body["text"] as? String ?? "")
+    default: break
+    }
+  }
+
+  private func copy(html: String, text: String) {
+    let pasteboard = NSPasteboard.general
+    pasteboard.clearContents()
+    if !html.isEmpty {
+      pasteboard.setString(
+        "<meta charset=\"utf-8\">\(html)", forType: .html)
+    }
+    pasteboard.setString(text, forType: .string)
   }
 
   @objc func pickFolder(_ sender: Any?) {
@@ -146,6 +159,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, WKNavigationDelegate, 
   @objc func toggleRight(_ sender: Any?) { call("toggleRight") }
   @objc func askSelection(_ sender: Any?) { call("askSelection") }
   @objc func insertLink(_ sender: Any?) { call("insertLink") }
+  @objc func copyForSubstack(_ sender: Any?) { call("copyForSubstack") }
   @objc func find(_ sender: Any?) { call("find") }
   @objc func findNext(_ sender: Any?) { call("findNext") }
   @objc func findPrevious(_ sender: Any?) { call("findPrevious") }
@@ -188,6 +202,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, WKNavigationDelegate, 
     editMenu.addItem(withTitle: "Copy", action: #selector(NSText.copy(_:)), keyEquivalent: "c")
     editMenu.addItem(withTitle: "Paste", action: #selector(NSText.paste(_:)), keyEquivalent: "v")
     editMenu.addItem(withTitle: "Select All", action: #selector(NSText.selectAll(_:)), keyEquivalent: "a")
+    editMenu.addItem(withTitle: "Copy for Substack", action: #selector(copyForSubstack(_:)), keyEquivalent: "C")
     editMenu.addItem(.separator())
     editMenu.addItem(withTitle: "Insert Link", action: #selector(insertLink(_:)), keyEquivalent: "k")
     editMenu.addItem(.separator())
