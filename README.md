@@ -71,6 +71,8 @@ ship to is just a draft, so keystroke shows setup instructions instead.
 - cmd+k inserts a markdown link. with text selected it becomes the link text
   and the `url` placeholder is selected for you to type over; a selected url
   becomes the link target instead
+- hover a link to see a preview card (title, description, image) fetched by
+  the local server; click the card to open the page
 - cmd+f finds text in the draft. every match is highlighted; enter or cmd+g
   jumps to the next, shift+enter or cmd+shift+g to the previous, and esc
   closes the bar with the match selected

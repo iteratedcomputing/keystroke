@@ -474,3 +474,24 @@ test("models are listed newest first without batch variants", async (t) => {
   await fetch(`${base}/api/models`);
   assert.equal(calls.length, 1);
 });
+
+test("link previews are fetched once and cached", async (t) => {
+  const { impl, calls } = fakeFetch(
+    async () =>
+      new Response('<meta property="og:title" content="Hello">', {
+        headers: { "content-type": "text/html" },
+      }),
+  );
+  const app = createApp({ stateDir: tempDir("state"), fetchImpl: impl });
+  t.after(() => app.close());
+  const base = await listen(app);
+  const url = encodeURIComponent("https://example.com/post");
+  const first = await (
+    await fetch(`${base}/api/link-preview?url=${url}`)
+  ).json();
+  assert.equal(first.title, "Hello");
+  await fetch(`${base}/api/link-preview?url=${url}`);
+  assert.equal(calls.length, 1);
+  const bad = await fetch(`${base}/api/link-preview?url=file%3A%2F%2F%2Fx`);
+  assert.equal(bad.status, 400);
+});
