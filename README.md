@@ -59,6 +59,9 @@ ship to is just a draft, so keystroke shows setup instructions instead.
 
 ## editing
 
+- the editor is [codemirror](https://codemirror.net): markdown is styled as
+  you type (headings, bold, links), lists continue on enter, and drafts stay
+  plain markdown on disk
 - cmd+p (or the `preview` button) toggles a rendered markdown preview beside
   the editor that updates as you type
 - select text and type a bracket, parenthesis, or quote to wrap the

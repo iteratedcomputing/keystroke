@@ -1,4 +1,4 @@
-import { noteAt, segments, shiftNotes } from "./anchors.js";
+import { noteAt, shiftNotes } from "./anchors.js";
 import { renderMarkdown } from "./markdown.js";
 import { PASSAGE_PROMPT, passageMessage } from "./prompts.js";
 import {
@@ -55,37 +55,21 @@ function prune() {
 
 export function renderHighlights() {
   if (!ctx) return;
-  const editor = $("editor");
-  const text = editor.value;
   const visible = notes().filter((n) => asked(n) || n.id === viewId);
-  const fragment = document.createDocumentFragment();
-  for (const segment of segments(text.length, visible)) {
-    const chunk = text.slice(segment.start, segment.end);
-    if (!segment.ids.length) {
-      fragment.append(chunk);
-      continue;
-    }
-    const mark = el("mark", "", chunk);
-    mark.dataset.ids = segment.ids.join(" ");
-    const pending = segment.ids.every((id) => !asked(find(id)));
-    mark.classList.toggle("pending", pending);
-    mark.classList.toggle(
-      "active",
-      segment.ids.includes(viewId) || segment.ids.includes(hoverId),
-    );
-    fragment.append(mark);
-  }
-  fragment.append("\n ");
-  $("backdrop").replaceChildren(fragment);
-  syncBackdrop();
-}
-
-function syncBackdrop() {
-  const editor = $("editor");
-  const backdrop = $("backdrop");
-  backdrop.style.width = `${editor.clientWidth}px`;
-  backdrop.style.height = `${editor.clientHeight}px`;
-  backdrop.scrollTop = editor.scrollTop;
+  ctx.editor.setMarks(
+    "passages",
+    visible.map((note) => ({
+      from: note.start,
+      to: note.end,
+      className: [
+        "passage-mark",
+        asked(note) ? "" : "pending",
+        note.id === viewId || note.id === hoverId ? "active" : "",
+      ]
+        .filter(Boolean)
+        .join(" "),
+    })),
+  );
 }
 
 export function editorEdited(before, after) {
@@ -103,24 +87,9 @@ export function editorEdited(before, after) {
   renderSidebar();
 }
 
-function markFor(id) {
-  return [...$("backdrop").querySelectorAll("mark")].find((m) =>
-    m.dataset.ids.split(" ").includes(id),
-  );
-}
-
 function scrollEditorTo(id) {
-  const mark = markFor(id);
-  if (!mark) return;
-  const editor = $("editor");
-  const top = mark.offsetTop;
-  if (
-    top < editor.scrollTop ||
-    top > editor.scrollTop + editor.clientHeight - 60
-  ) {
-    editor.scrollTop = Math.max(0, top - editor.clientHeight / 3);
-    syncBackdrop();
-  }
+  const note = find(id);
+  if (note && !note.detached) ctx.editor.scrollTo(note.start);
 }
 
 function setMode(mode) {
@@ -250,8 +219,7 @@ function sendPassage() {
 
 export function askSelection() {
   if (!ctx) return false;
-  const editor = $("editor");
-  let { selectionStart: start, selectionEnd: end, value } = editor;
+  let { selectionStart: start, selectionEnd: end, value } = ctx.editor;
   while (start < end && /\s/.test(value[start])) start++;
   while (end > start && /\s/.test(value[end - 1])) end--;
   if (end <= start) return false;
@@ -287,24 +255,26 @@ function hideAsk() {
 }
 
 function hitTest(x, y) {
-  for (const mark of $("backdrop").querySelectorAll("mark:not(.pending)")) {
-    for (const rect of mark.getClientRects()) {
-      if (
-        x >= rect.left &&
-        x <= rect.right &&
-        y >= rect.top - 2 &&
-        y <= rect.bottom + 2
-      ) {
-        const candidates = mark.dataset.ids
-          .split(" ")
-          .map(find)
-          .filter((n) => n && asked(n));
-        candidates.sort((a, b) => a.end - a.start - (b.end - b.start));
-        if (candidates[0]) return { note: candidates[0], rect };
-      }
-    }
-  }
-  return null;
+  const pos = ctx.editor.posAt(x, y);
+  if (pos === null) return null;
+  const candidates = notes().filter(
+    (n) => asked(n) && !n.detached && n.start <= pos && pos < n.end,
+  );
+  if (!candidates.length) return null;
+  candidates.sort((a, b) => a.end - a.start - (b.end - b.start));
+  const note = candidates[0];
+  const start = ctx.editor.coordsAt(note.start);
+  const end = ctx.editor.coordsAt(note.end);
+  if (!start || !end) return null;
+  const sameLine = Math.abs(start.top - end.top) < 2;
+  return {
+    note,
+    rect: {
+      left: sameLine ? start.left : x,
+      top: start.top,
+      bottom: end.bottom,
+    },
+  };
 }
 
 function fillPopover(note) {
@@ -379,7 +349,7 @@ function onMouseMove(event) {
 }
 
 function onMouseUp(event) {
-  const editor = $("editor");
+  const editor = ctx.editor;
   setTimeout(() => {
     if (editor.selectionEnd - editor.selectionStart > 1) {
       showAsk(event.clientX, event.clientY);
@@ -414,17 +384,15 @@ export function opened() {
 
 export function initPassages(options) {
   ctx = options;
-  const editor = $("editor");
-  editor.addEventListener("scroll", () => {
-    syncBackdrop();
+  const { dom, scrollDOM } = ctx.editor;
+  scrollDOM.addEventListener("scroll", () => {
     hidePopover();
     hideAsk();
   });
-  editor.addEventListener("mousemove", onMouseMove);
-  editor.addEventListener("mouseleave", scheduleHide);
-  editor.addEventListener("mouseup", onMouseUp);
-  editor.addEventListener("keydown", hideAsk);
-  new ResizeObserver(syncBackdrop).observe(editor);
+  dom.addEventListener("mousemove", onMouseMove);
+  dom.addEventListener("mouseleave", scheduleHide);
+  dom.addEventListener("mouseup", onMouseUp);
+  dom.addEventListener("keydown", hideAsk);
   $("popover").addEventListener("mouseleave", scheduleHide);
   $("ask-button").addEventListener("mousedown", (event) =>
     event.preventDefault(),
