@@ -1,8 +1,19 @@
 import { streamChat } from "./api.js";
+import { editsAsDiff } from "./edits.js";
 import { renderMarkdown } from "./markdown.js";
 import { SYSTEM_PROMPT } from "./prompts.js";
 
 const running = new Map();
+
+const listeners = new Set();
+
+export function onThreadsChanged(fn) {
+  listeners.add(fn);
+}
+
+function notify() {
+  for (const fn of listeners) fn();
+}
 
 export function newId() {
   return crypto.randomUUID();
@@ -56,8 +67,13 @@ function history(thread) {
   return result;
 }
 
-export async function runThread(thread, prompt, { persist, onUpdate }) {
+export async function runThread(thread, prompt, options) {
   if (running.has(thread.id)) return;
+  const { persist } = options;
+  const onUpdate = () => {
+    options.onUpdate();
+    notify();
+  };
   thread.messages.push({ role: "user", ...prompt });
   const messages = [
     { role: "system", content: SYSTEM_PROMPT },
@@ -133,7 +149,23 @@ function renderMessage(message) {
   }
   node.append(meta);
   const body = el("div", "md");
-  body.innerHTML = renderMarkdown(message.content);
+  body.innerHTML = renderMarkdown(editsAsDiff(message.content));
+  for (const code of body.querySelectorAll("code.language-diff")) {
+    const lines = code.textContent.replace(/\n$/, "").split("\n");
+    code.replaceChildren(
+      ...lines.map((line) =>
+        el(
+          "span",
+          line.startsWith("+")
+            ? "diff-add"
+            : line.startsWith("-")
+              ? "diff-del"
+              : "",
+          `${line}\n`,
+        ),
+      ),
+    );
+  }
   if (message.pending) body.append(el("span", "cursor"));
   node.append(body);
   if (message.stopped) node.append(el("div", "note", "stopped"));

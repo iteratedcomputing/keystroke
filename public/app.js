@@ -18,6 +18,8 @@ import {
 import { displayPath, folderPicked, initLeftSidebar } from "./sidebar-left.js";
 import { applyEdit, linkEdit } from "./editing.js";
 import { createEditor } from "./editor.js";
+import { initSuggestions, renderSuggestions } from "./suggestions.js";
+import { onThreadsChanged } from "./threads.js";
 import { closeFind, findEdited, initFind, openFind, step } from "./find.js";
 
 const SESSION_KEY = "keystroke.session";
@@ -129,6 +131,7 @@ function resetSession() {
   saveSession();
   chatSessionChanged();
   passagesSessionChanged();
+  renderSuggestions();
 }
 
 async function fetchStatus() {
@@ -184,6 +187,7 @@ function renderWrite() {
   updatePreview();
   updateSaveStatus();
   renderHighlights();
+  renderSuggestions();
   closeFind();
   show("write");
   editor.focus();
@@ -409,6 +413,7 @@ function edited() {
   updatePreview();
   updateSaveStatus();
   findEdited();
+  renderSuggestions();
   renderChat();
 }
 
@@ -522,6 +527,8 @@ async function init() {
     setUi: saveUi,
     renderDraft: renderChat,
   });
+  initSuggestions({ editor, session: () => session, persist: saveSession });
+  onThreadsChanged(renderSuggestions);
   if (!$("sidebar-right").hidden) passagesOpened();
   applyLayout();
 }
