@@ -12,7 +12,7 @@ mkdir -p "$out/Contents/MacOS" "$out/Contents/Resources"
 sdks="$(xcrun --show-sdk-path 2>/dev/null || true) $(ls -d /Library/Developer/CommandLineTools/SDKs/MacOSX[0-9]*.sdk 2>/dev/null | sort -rV)"
 for sdk in $sdks; do
   if SDKROOT=$sdk swiftc -O "$root/mac/Keystroke.swift" -o "$out/Contents/MacOS/Keystroke" \
-    -framework Cocoa -framework WebKit 2>/dev/null; then
+    -framework Cocoa -framework WebKit -framework Speech -framework AVFoundation 2>/dev/null; then
     export SDKROOT=$sdk
     break
   fi
@@ -37,6 +37,8 @@ cat > "$out/Contents/Info.plist" <<PLIST
   <key>CFBundleVersion</key><string>$version</string>
   <key>LSMinimumSystemVersion</key><string>13.0</string>
   <key>NSHighResolutionCapable</key><true/>
+  <key>NSMicrophoneUsageDescription</key><string>Keystroke listens while you dictate a message to the feedback sidebar.</string>
+  <key>NSSpeechRecognitionUsageDescription</key><string>Keystroke turns your dictation into text for the feedback sidebar.</string>
   <key>NSAppTransportSecurity</key>
   <dict><key>NSAllowsLocalNetworking</key><true/></dict>
   <key>KeystrokeRoot</key><string>$root</string>
