@@ -1,12 +1,18 @@
 import { api } from "./api.js";
 
 const $ = (id) => document.getElementById(id);
+const POLL_MS = 3000;
 
-let posts = [];
+let state = { posts: [], profile: "", pending: 0, digesting: false };
 let onChange = () => {};
+let poll = null;
 
 export function publishedPosts() {
-  return posts;
+  return state.posts;
+}
+
+export function publishedProfile() {
+  return state.profile;
 }
 
 function el(tag, className, text) {
@@ -16,15 +22,25 @@ function el(tag, className, text) {
   return node;
 }
 
+function digestStatus() {
+  if (!state.pending) return "";
+  const count = `${state.pending} summar${state.pending === 1 ? "y" : "ies"}`;
+  if (state.digesting) return `writing ${count} for feedback context…`;
+  if (state.error) return `summaries failed: ${state.error}. sync to retry.`;
+  if (!state.ai) return "add OPENROUTER_API_KEY to summarize posts.";
+  return `${count} waiting.`;
+}
+
 function render(message = "") {
   const list = $("published");
   list.replaceChildren();
-  for (const post of posts) {
+  for (const post of state.posts) {
     const item = el("li");
     const link = el("a", "title", post.title);
     link.href = post.url;
     link.target = "_blank";
     link.rel = "noopener";
+    link.title = post.digest || "not summarized yet";
     const date = new Date(`${post.date}T12:00:00`);
     item.append(
       link,
@@ -36,19 +52,35 @@ function render(message = "") {
     );
     list.append(item);
   }
-  $("published-count").textContent = posts.length ? String(posts.length) : "";
+  $("published-count").textContent = state.posts.length
+    ? String(state.posts.length)
+    : "";
   $("published-status").textContent =
-    message || (posts.length ? "" : "no posts synced yet.");
+    message || (state.posts.length ? digestStatus() : "no posts synced yet.");
   $("published-status").hidden = !$("published-status").textContent;
   onChange();
+}
+
+function update(next) {
+  state = next;
+  render();
+  clearTimeout(poll);
+  if (state.digesting) poll = setTimeout(refresh, POLL_MS);
+}
+
+async function refresh() {
+  try {
+    update(await api.get("/api/published"));
+  } catch (error) {
+    render(`couldn't load posts: ${error.message}`);
+  }
 }
 
 async function sync() {
   $("published-sync").disabled = true;
   $("published-sync").textContent = "syncing…";
   try {
-    posts = await api.post("/api/published/sync", {});
-    render();
+    update(await api.post("/api/published/sync", {}));
   } catch (error) {
     render(`sync failed: ${error.message}`);
   } finally {
@@ -63,7 +95,6 @@ export async function initPublished(status, changed) {
   $("published-panel").hidden = false;
   $("published-sync").title = `pull posts from ${status.substack.publication}`;
   $("published-sync").addEventListener("click", sync);
-  posts = await api.get("/api/published").catch(() => []);
-  render();
+  await refresh();
   sync();
 }

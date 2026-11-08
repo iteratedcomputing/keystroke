@@ -129,9 +129,10 @@ export function createSubstack({ dir, publication, fetchImpl = fetch }) {
     const posts = await Promise.all(
       names
         .filter((name) => name.endsWith(".md"))
-        .map(async (name) =>
-          parseFile(await readFile(path.join(dir, name), "utf8")),
-        ),
+        .map(async (name) => {
+          const post = parseFile(await readFile(path.join(dir, name), "utf8"));
+          return post && { id: name.slice(0, -3), ...post };
+        }),
     );
     return posts.filter(Boolean).sort((a, b) => b.date.localeCompare(a.date));
   }

@@ -15,6 +15,7 @@ import { resolveDraftsDir, saveDraft } from "./drafts.js";
 import { createIdeas, resolveIdeasDir } from "./ideas.js";
 import { createLinkPreviews, validPreviewUrl } from "./links.js";
 import { createSubstack, resolvePublishedDir } from "./substack.js";
+import { createDigests } from "./digest.js";
 import { createOpenRouter, validateChat } from "./openrouter.js";
 import { createStore, expandHome, resolveStateDir } from "./store.js";
 
@@ -119,6 +120,27 @@ export function createApp({
     apiKey: env.OPENROUTER_API_KEY,
     fetchImpl,
   });
+  const digests = createDigests({
+    dir: publishedDir,
+    complete: openrouter.complete,
+    model: async () =>
+      env.KEYSTROKE_DIGEST_MODEL || (await store.config()).models[0],
+  });
+
+  async function published({ retry = false } = {}) {
+    const posts = await substack.list();
+    const summary = await digests.attach(posts);
+    if (summary.pending && openrouter.configured && (retry || !digests.error)) {
+      digests.refresh(posts);
+    }
+    return {
+      ...summary,
+      digesting: digests.running,
+      error: digests.error,
+      ai: openrouter.configured,
+    };
+  }
+
   const markedDir = path.join(__dirname, "..", "node_modules", "marked", "lib");
 
   return http.createServer(async (req, res) => {
@@ -224,13 +246,14 @@ export function createApp({
     }
 
     if (req.method === "GET" && urlPath === "/api/published") {
-      sendJson(res, 200, await substack.list());
+      sendJson(res, 200, await published());
       return;
     }
 
     if (req.method === "POST" && urlPath === "/api/published/sync") {
       try {
-        sendJson(res, 200, await substack.sync());
+        await substack.sync();
+        sendJson(res, 200, await published({ retry: true }));
       } catch (error) {
         sendJson(res, 502, { error: error.message });
       }
