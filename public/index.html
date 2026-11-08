@@ -128,6 +128,30 @@
           <div class="panes" id="panes">
             <div class="editor-wrap">
               <div class="backdrop" id="backdrop" aria-hidden="true"></div>
+              <div
+                class="backdrop find-backdrop"
+                id="find-backdrop"
+                aria-hidden="true"
+              ></div>
+              <div class="find-bar" id="find-bar" hidden>
+                <input
+                  id="find-input"
+                  type="text"
+                  placeholder="find"
+                  autocomplete="off"
+                  spellcheck="false"
+                />
+                <span class="find-count" id="find-count"></span>
+                <button class="find-step" id="find-prev" title="previous (⇧↩)">
+                  ↑
+                </button>
+                <button class="find-step" id="find-next" title="next (↩)">
+                  ↓
+                </button>
+                <button class="find-step" id="find-close" title="close (esc)">
+                  ×
+                </button>
+              </div>
               <textarea
                 id="editor"
                 placeholder="start typing."

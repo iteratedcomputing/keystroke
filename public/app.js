@@ -17,6 +17,7 @@ import {
 } from "./passages.js";
 import { displayPath, folderPicked, initLeftSidebar } from "./sidebar-left.js";
 import { applyEdit, linkEdit, wrapSelection } from "./editing.js";
+import { closeFind, findEdited, initFind, openFind, step } from "./find.js";
 
 const SESSION_KEY = "keystroke.session";
 const LAYOUT_KEY = "keystroke.layout";
@@ -179,6 +180,7 @@ function renderWrite() {
   updatePreview();
   updateSaveStatus();
   renderHighlights();
+  closeFind();
   show("write");
   $("editor").focus();
   if (timed()) {
@@ -366,6 +368,9 @@ window.keystroke = {
   toggleRight: () => writing() && toggleRight(),
   askSelection: () => writing() && askSelection(),
   insertLink: () => writing() && insertLink(),
+  find: () => writing() && openFind(),
+  findNext: () => writing() && step(1),
+  findPrevious: () => writing() && step(-1),
   folderPicked,
   togglePreview: () => !$("screen-write").hidden && togglePreview(),
   draftsDir: () => status?.draftsDir,
@@ -400,8 +405,11 @@ function edited() {
   updateWordCount();
   updatePreview();
   updateSaveStatus();
+  findEdited();
   renderChat();
 }
+
+initFind();
 
 $("title").addEventListener("input", edited);
 $("editor").addEventListener("input", edited);
@@ -439,6 +447,16 @@ document.addEventListener("keydown", (event) => {
     event.preventDefault();
     if (event.shiftKey) askSelection();
     else insertLink();
+    return;
+  }
+  if (key === "f" && !event.shiftKey) {
+    event.preventDefault();
+    openFind();
+    return;
+  }
+  if (key === "g") {
+    event.preventDefault();
+    step(event.shiftKey ? -1 : 1);
     return;
   }
   if (key === "l" && !event.shiftKey) {

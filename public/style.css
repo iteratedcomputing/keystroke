@@ -1032,6 +1032,68 @@ button.tab:hover .tab-close {
   background: rgba(232, 179, 65, 0.24);
 }
 
+.find-backdrop mark {
+  color: transparent;
+  background: rgba(139, 143, 152, 0.28);
+  border-radius: 2px;
+}
+
+.find-backdrop mark.current {
+  background: rgba(232, 179, 65, 0.45);
+  box-shadow: 0 0 0 1px var(--accent);
+}
+
+.find-bar {
+  position: absolute;
+  top: 8px;
+  right: 24px;
+  z-index: 2;
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  padding: 6px;
+  background: var(--raised);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.35);
+}
+
+#find-input {
+  width: 200px;
+  font-family: var(--mono);
+  font-size: 13px;
+  padding: 6px 10px;
+  border-radius: 7px;
+  border: 1px solid var(--border);
+  background: var(--bg);
+  color: var(--text);
+  outline: none;
+  transition: border-color 0.15s;
+}
+
+#find-input:focus {
+  border-color: rgba(232, 179, 65, 0.5);
+}
+
+.find-count {
+  min-width: 72px;
+  padding: 0 6px;
+  font-size: 12px;
+  color: var(--dim);
+  text-align: center;
+}
+
+button.find-step {
+  padding: 4px 9px;
+  border-color: transparent;
+  color: var(--dim);
+}
+
+button.find-step:hover {
+  border-color: var(--border);
+  color: var(--accent);
+}
+
 .modes {
   display: flex;
   gap: 4px;

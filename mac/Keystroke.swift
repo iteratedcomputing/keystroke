@@ -146,6 +146,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate, WKNavigationDelegate, 
   @objc func toggleRight(_ sender: Any?) { call("toggleRight") }
   @objc func askSelection(_ sender: Any?) { call("askSelection") }
   @objc func insertLink(_ sender: Any?) { call("insertLink") }
+  @objc func find(_ sender: Any?) { call("find") }
+  @objc func findNext(_ sender: Any?) { call("findNext") }
+  @objc func findPrevious(_ sender: Any?) { call("findPrevious") }
   @objc func reload(_ sender: Any?) { webView.load(URLRequest(url: url)) }
   @objc func revealDrafts(_ sender: Any?) {
     webView.evaluateJavaScript("window.keystroke?.draftsDir()") { result, _ in
@@ -187,6 +190,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate, WKNavigationDelegate, 
     editMenu.addItem(withTitle: "Select All", action: #selector(NSText.selectAll(_:)), keyEquivalent: "a")
     editMenu.addItem(.separator())
     editMenu.addItem(withTitle: "Insert Link", action: #selector(insertLink(_:)), keyEquivalent: "k")
+    editMenu.addItem(.separator())
+    editMenu.addItem(withTitle: "Find…", action: #selector(find(_:)), keyEquivalent: "f")
+    editMenu.addItem(withTitle: "Find Next", action: #selector(findNext(_:)), keyEquivalent: "g")
+    editMenu.addItem(withTitle: "Find Previous", action: #selector(findPrevious(_:)), keyEquivalent: "G")
     editItem.submenu = editMenu
     main.addItem(editItem)
 
