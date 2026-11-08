@@ -44,6 +44,8 @@ ship to is just a draft, so keystroke shows setup instructions instead.
 
 ## editing
 
+- cmd+p (or the `preview` button) toggles a rendered markdown preview beside
+  the editor that updates as you type
 - select text and type a bracket, parenthesis, or quote to wrap the
   selection in the pair instead of replacing it
 - cmd+k inserts a markdown link. with text selected it becomes the link text

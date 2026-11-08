@@ -449,6 +449,11 @@ document.addEventListener("keydown", (event) => {
     else insertLink();
     return;
   }
+  if (key === "p" && !event.shiftKey) {
+    event.preventDefault();
+    togglePreview();
+    return;
+  }
   if (key === "f" && !event.shiftKey) {
     event.preventDefault();
     openFind();
