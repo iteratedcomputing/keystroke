@@ -495,3 +495,43 @@ test("link previews are fetched once and cached", async (t) => {
   const bad = await fetch(`${base}/api/link-preview?url=file%3A%2F%2F%2Fx`);
   assert.equal(bad.status, 400);
 });
+
+test("published posts sync from the substack feed into markdown files", async (t) => {
+  const publishedDir = tempDir("published");
+  const { impl, calls } = fakeFetch(
+    async () =>
+      new Response(
+        "<rss><item><title>Hello</title><link>https://a.substack.com/p/hello</link><pubDate>Tue, 03 Nov 2026 12:00:00 GMT</pubDate><content:encoded><![CDATA[<p>Hi there.</p>]]></content:encoded></item></rss>",
+      ),
+  );
+  const app = createApp({
+    stateDir: tempDir("state"),
+    publishedDir,
+    fetchImpl: impl,
+    env: { KEYSTROKE_SUBSTACK: "a.substack.com" },
+  });
+  t.after(() => app.close());
+  const base = await listen(app);
+  const status = await (await fetch(`${base}/api/status`)).json();
+  assert.deepEqual(status.substack, {
+    configured: true,
+    publication: "a.substack.com",
+  });
+  const synced = await (
+    await fetch(`${base}/api/published/sync`, { method: "POST", body: "{}" })
+  ).json();
+  assert.equal(calls[0].url, "https://a.substack.com/feed");
+  assert.deepEqual(synced, [
+    {
+      title: "Hello",
+      subtitle: "",
+      url: "https://a.substack.com/p/hello",
+      date: "2026-11-03",
+      content: "Hi there.",
+    },
+  ]);
+  assert.match(
+    await readFile(path.join(publishedDir, "2026-11-03-hello.md"), "utf8"),
+    /^---\ntitle: Hello\n/,
+  );
+});

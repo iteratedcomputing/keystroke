@@ -14,6 +14,7 @@ import {
 import { resolveDraftsDir, saveDraft } from "./drafts.js";
 import { createIdeas, resolveIdeasDir } from "./ideas.js";
 import { createLinkPreviews, validPreviewUrl } from "./links.js";
+import { createSubstack, resolvePublishedDir } from "./substack.js";
 import { createOpenRouter, validateChat } from "./openrouter.js";
 import { createStore, expandHome, resolveStateDir } from "./store.js";
 
@@ -102,12 +103,18 @@ export function createApp({
   draftsDir = resolveDraftsDir(env),
   stateDir = resolveStateDir(env),
   ideasDir = resolveIdeasDir(env),
+  publishedDir = resolvePublishedDir(env),
   fetchImpl = fetch,
 } = {}) {
   const resolvedPublicDir = path.resolve(publicDir);
   const store = createStore({ dir: stateDir, defaultDraftsDir: draftsDir });
   const ideas = createIdeas({ dir: ideasDir });
   const links = createLinkPreviews({ fetchImpl });
+  const substack = createSubstack({
+    dir: publishedDir,
+    publication: env.KEYSTROKE_SUBSTACK,
+    fetchImpl,
+  });
   const openrouter = createOpenRouter({
     apiKey: env.OPENROUTER_API_KEY,
     fetchImpl,
@@ -128,6 +135,10 @@ export function createApp({
         draftsDir: config.destinations.find((d) => d.enabled).path,
         home: homedir(),
         ai: { configured: openrouter.configured },
+        substack: {
+          configured: substack.configured,
+          publication: substack.publication,
+        },
       });
       return;
     }
@@ -206,6 +217,20 @@ export function createApp({
       }
       try {
         sendJson(res, 200, await links.preview(target));
+      } catch (error) {
+        sendJson(res, 502, { error: error.message });
+      }
+      return;
+    }
+
+    if (req.method === "GET" && urlPath === "/api/published") {
+      sendJson(res, 200, await substack.list());
+      return;
+    }
+
+    if (req.method === "POST" && urlPath === "/api/published/sync") {
+      try {
+        sendJson(res, 200, await substack.sync());
       } catch (error) {
         sendJson(res, 502, { error: error.message });
       }

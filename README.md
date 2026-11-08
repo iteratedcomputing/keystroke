@@ -19,7 +19,7 @@ rebuild the app after moving the repo or switching node versions; its logs
 go to `~/Library/Logs/keystroke.log`. publishing and timers need a hook:
 `cp hooks/wordcount.sh hook` and edit it. `./hook` and `hooks/local/` are
 gitignored. env overrides: `KEYSTROKE_HOOK`, `KEYSTROKE_DRAFTS_DIR`,
-`KEYSTROKE_IDEAS_DIR`, `KEYSTROKE_STATE_DIR`, `PORT`, `KEYSTROKE_OPEN=0`.
+`KEYSTROKE_IDEAS_DIR`, `KEYSTROKE_PUBLISHED_DIR`, `KEYSTROKE_STATE_DIR`, `PORT`, `KEYSTROKE_OPEN=0`.
 
 ## how it works
 
@@ -41,6 +41,9 @@ gitignored. env overrides: `KEYSTROKE_HOOK`, `KEYSTROKE_DRAFTS_DIR`,
   `ideas/` (gitignored, `KEYSTROKE_IDEAS_DIR` to move it): the `# heading`
   is its title, optional `stage:` and `created:` front matter sit above,
   and anything below is your notes. `×` moves it to `ideas/archive/`
+- **published** (left): set `KEYSTROKE_SUBSTACK` (e.g. `krmannix.substack.com`)
+  in `.env` and keystroke syncs your substack posts from its rss feed into
+  `published/` (gitignored, one markdown file per post) each time it opens
 - **feedback** (cmd+l, right): chat with any [openrouter](https://openrouter.ai)
   model about the whole draft. each tab is a model, so `send to all` runs the
   same prompt against several side by side. the default prompt asks for

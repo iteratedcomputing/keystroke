@@ -20,6 +20,7 @@ import { applyEdit, linkEdit } from "./editing.js";
 import { createEditor } from "./editor.js";
 import { initSuggestions, renderSuggestions } from "./suggestions.js";
 import { onThreadsChanged } from "./threads.js";
+import { initPublished } from "./published.js";
 import { closeFind, findEdited, initFind, openFind, step } from "./find.js";
 
 const SESSION_KEY = "keystroke.session";
@@ -528,6 +529,7 @@ async function init() {
     renderDraft: renderChat,
   });
   initSuggestions({ editor, session: () => session, persist: saveSession });
+  initPublished(status);
   onThreadsChanged(renderSuggestions);
   if (!$("sidebar-right").hidden) passagesOpened();
   applyLayout();

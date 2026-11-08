@@ -480,6 +480,56 @@ button.subtle:hover {
 }
 
 .destinations,
+.published {
+  list-style: none;
+  padding: 0;
+  margin: 0;
+  max-height: 180px;
+  overflow-y: auto;
+}
+
+.published li {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  padding: 5px 8px;
+  border-radius: 6px;
+  transition: background 0.15s;
+}
+
+.published li:hover {
+  background: var(--raised);
+}
+
+.published .title {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  color: var(--text);
+  font-family: var(--sans);
+  font-size: 13px;
+  text-decoration: none;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.published .title:hover {
+  color: var(--accent);
+}
+
+.published .when {
+  flex-shrink: 0;
+  font-size: 11px;
+  color: var(--faint);
+}
+
+h2 button.sync {
+  margin-left: auto;
+  padding: 0 6px;
+  font-size: 11px;
+  text-transform: none;
+}
+
 .ideas {
   list-style: none;
   padding: 0;
