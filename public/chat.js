@@ -143,7 +143,7 @@ function renderComposer() {
   $("draft-send-all").disabled = chat().tabs.every((t) => isRunning(t.id));
   const posts = publishedPosts().length;
   $("draft-attach-words").textContent = posts
-    ? `${words(ctx.draft().content)} words · ${posts} published post${posts === 1 ? "" : "s"} as context`
+    ? `${words(ctx.draft().content)} words · ${posts} post digest${posts === 1 ? "" : "s"} as context`
     : `${words(ctx.draft().content)} words`;
 }
 

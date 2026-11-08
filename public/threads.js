@@ -2,7 +2,7 @@ import { streamChat } from "./api.js";
 import { editsAsDiff } from "./edits.js";
 import { renderMarkdown } from "./markdown.js";
 import { systemPrompt } from "./prompts.js";
-import { publishedPosts } from "./published.js";
+import { publishedPosts, publishedProfile } from "./published.js";
 
 const running = new Map();
 
@@ -77,7 +77,10 @@ export async function runThread(thread, prompt, options) {
   };
   thread.messages.push({ role: "user", ...prompt });
   const messages = [
-    { role: "system", content: systemPrompt(publishedPosts()) },
+    {
+      role: "system",
+      content: systemPrompt(publishedPosts(), publishedProfile()),
+    },
     ...history(thread),
   ];
   const reply = {

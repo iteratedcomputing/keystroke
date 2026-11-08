@@ -13,20 +13,28 @@ function attribute(value) {
   return String(value).replace(/"/g, "'");
 }
 
-export function systemPrompt(published = []) {
+function reference(post) {
+  const body = post.digest || post.subtitle || "(not summarized yet)";
+  const sources = (post.sources || []).map((s) => `- [${s.title}](${s.url})`);
+  return [
+    `<published title="${attribute(post.title)}" date="${post.date}" url="${post.url}">`,
+    body,
+    ...(sources.length ? ["", "Sources cited:", ...sources] : []),
+    "</published>",
+  ].join("\n");
+}
+
+export function systemPrompt(published = [], profile = "") {
   if (!published.length) return SYSTEM_PROMPT;
-  const essays = published.map(
-    (post) =>
-      `<published title="${attribute(post.title)}" date="${post.date}" url="${post.url}">\n${post.content}\n</published>`,
-  );
   return [
     SYSTEM_PROMPT,
     "",
-    "For reference, these are essays the writer has already published.",
-    "Use them to match their voice, point out connections to or contradictions with earlier posts, and flag arguments they have already made.",
+    "For reference, the writer has already published the essays below. Each is a short digest, not the full text.",
+    "Use them to match their voice, point out connections to or contradictions with earlier posts, flag arguments they have already made, and suggest callbacks where they fit.",
     "Never suggest edits to these essays: edit blocks must quote the current draft only.",
+    ...(profile ? ["", "<voice>", profile, "</voice>"] : []),
     "",
-    ...essays,
+    ...published.map(reference),
   ].join("\n");
 }
 
