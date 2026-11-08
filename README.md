@@ -113,7 +113,7 @@ publish-to-blog example.
 ```sh
 make format   # prettier
 make test     # node --test
-make build    # no-op, nothing to compile
+make build    # bundle codemirror into public/vendor
 make dev      # run the server
 make demo     # run the server with the bundled word-count hook
 make app      # build the mac app

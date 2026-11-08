@@ -7,15 +7,15 @@ test:
 	node --test "test/*.test.js"
 
 build:
-	@echo "nothing to build"
+	npx esbuild client/codemirror.js --bundle --format=esm --minify --log-level=warning --outfile=public/vendor/codemirror.js
 
-dev:
+dev: build
 	node src/server.js $(ARGS)
 
-demo:
+demo: build
 	KEYSTROKE_HOOK=hooks/wordcount.sh node src/server.js
 
-app:
+app: build
 	mac/build.sh
 
 install-app: app
