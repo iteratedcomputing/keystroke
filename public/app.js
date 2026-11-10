@@ -1,4 +1,5 @@
 import { marked } from "/vendor/marked.esm.js";
+import { api } from "./api.js";
 import {
   initChat,
   opened as chatOpened,
@@ -16,6 +17,7 @@ import {
   sessionChanged as passagesSessionChanged,
 } from "./passages.js";
 import { displayPath, folderPicked, initLeftSidebar } from "./sidebar-left.js";
+import { initPosts, postsChanged, refreshPosts } from "./posts.js";
 import { applyEdit, linkEdit } from "./editing.js";
 import { createEditor } from "./editor.js";
 import { initSuggestions, renderSuggestions } from "./suggestions.js";
@@ -40,6 +42,7 @@ let session = null;
 let ticker = null;
 let submitting = false;
 let dirty = false;
+let saveDir = "";
 let layout = { left: false, right: false, ...loadJson(LAYOUT_KEY) };
 
 function loadJson(key) {
@@ -85,6 +88,7 @@ function toggleLeft() {
   layout.left = !layout.left;
   saveLayout();
   applyLayout();
+  if (layout.left) refreshPosts();
 }
 
 function timed() {
@@ -234,6 +238,12 @@ function updateSaveStatus() {
     files.length === 1 ? displayPath(files[0]) : `${files.length} folders`;
   $("save-status").textContent = files.length ? `${state} · ${where}` : "";
   $("save-status").title = files.map(displayPath).join("\n");
+  postsChanged({
+    title: session.title,
+    files: session.files,
+    dirty,
+    destination: saveDir,
+  });
 }
 
 async function save() {
@@ -254,11 +264,31 @@ async function save() {
     dirty = false;
     saveSession();
     updateSaveStatus();
+    refreshPosts();
     return true;
   } catch (error) {
     $("save-status").textContent = `save failed: ${error.message}`;
     return false;
   }
+}
+
+async function openDraft(file) {
+  if (timed() || !(await save())) return;
+  let draft;
+  try {
+    draft = await api.get(`/api/drafts/file?path=${encodeURIComponent(file)}`);
+  } catch (error) {
+    $("save-status").textContent = `couldn't open: ${error.message}`;
+    return;
+  }
+  resetSession();
+  session.title = draft.title;
+  session.content = draft.content;
+  session.files = {
+    [draft.path.slice(0, draft.path.lastIndexOf("/"))]: draft.path,
+  };
+  saveSession();
+  renderWrite();
 }
 
 async function newPost(title = "") {
@@ -594,7 +624,9 @@ async function init() {
       home: status.home,
       onConfig: (next) => {
         config = next;
+        saveDir = next.destinations.find((d) => d.enabled)?.path ?? "";
         updateSaveStatus();
+        refreshPosts();
       },
       onWriteIdea: (idea) => {
         if (timed()) return;
@@ -605,6 +637,7 @@ async function init() {
     console.error("sidebar", error);
     return;
   }
+  initPosts({ onOpen: openDraft });
   initChat({
     session: () => session,
     persist: saveSession,

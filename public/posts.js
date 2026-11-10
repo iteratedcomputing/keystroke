@@ -1,0 +1,185 @@
+import { api } from "./api.js";
+import { displayPath } from "./sidebar-left.js";
+
+const $ = (id) => document.getElementById(id);
+const COLLAPSED_KEY = "keystroke.posts.collapsed";
+
+let tree = [];
+let current = { title: "", files: {}, dirty: false, destination: "" };
+let handlers = {};
+let collapsed = new Set(loadCollapsed());
+
+function loadCollapsed() {
+  try {
+    return JSON.parse(localStorage.getItem(COLLAPSED_KEY)) ?? [];
+  } catch {
+    return [];
+  }
+}
+
+function saveCollapsed() {
+  try {
+    localStorage.setItem(COLLAPSED_KEY, JSON.stringify([...collapsed]));
+  } catch {}
+}
+
+function el(tag, className, text) {
+  const node = document.createElement(tag);
+  if (className) node.className = className;
+  if (text !== undefined) node.textContent = text;
+  return node;
+}
+
+function slug(title) {
+  return (
+    (title || "")
+      .toLowerCase()
+      .replace(/[^a-z0-9]+/g, "-")
+      .replace(/^-+|-+$/g, "") || "untitled"
+  );
+}
+
+function day(iso) {
+  const date = new Date(iso);
+  const today = new Date();
+  if (date.toDateString() === today.toDateString()) {
+    return date.toLocaleTimeString(undefined, {
+      hour: "numeric",
+      minute: "2-digit",
+    });
+  }
+  return date.toLocaleDateString(undefined, { month: "short", day: "numeric" });
+}
+
+function openFiles() {
+  return new Set(Object.values(current.files));
+}
+
+function renderCurrent() {
+  const box = $("current-draft");
+  box.replaceChildren();
+  const files = Object.values(current.files);
+  const title = el("p", "draft-title", current.title.trim() || "untitled");
+  const where = el("p", "draft-where");
+  if (!files.length) {
+    box.className = "current-draft unsaved";
+    const today = new Date().toISOString().slice(0, 10);
+    const target = `${displayPath(current.destination)}/${today}-${slug(current.title)}.md`;
+    where.append(
+      el("span", "state", "not saved yet"),
+      document.createTextNode(" · ⌘S saves to "),
+      el("code", "", target),
+    );
+  } else {
+    box.className = `current-draft ${current.dirty ? "edited" : "saved"}`;
+    where.append(
+      el("span", "state", current.dirty ? "edited since save" : "saved"),
+      document.createTextNode(" · "),
+      el("code", "", displayPath(files[0])),
+    );
+    if (files.length > 1) {
+      where.append(document.createTextNode(` +${files.length - 1} more`));
+    }
+  }
+  box.title = files.length ? files.map(displayPath).join("\n") : "";
+  box.append(el("span", "dot"), title, where);
+}
+
+function toggle(dir) {
+  if (collapsed.has(dir)) collapsed.delete(dir);
+  else collapsed.add(dir);
+  saveCollapsed();
+  renderTree();
+}
+
+function fileNode(node, open) {
+  const item = el("li", `file${open.has(node.path) ? " current" : ""}`);
+  const button = el("button", "open", node.title);
+  button.title = `${displayPath(node.path)}\n${node.words} words`;
+  button.addEventListener("click", () => {
+    if (!open.has(node.path)) handlers.onOpen?.(node.path);
+  });
+  item.append(button, el("span", "when", day(node.modified)));
+  return item;
+}
+
+function dirNode(node, open, root) {
+  const shut = collapsed.has(node.path);
+  const item = el(
+    "li",
+    `dir${shut ? " shut" : ""}${root && !node.enabled ? " off" : ""}`,
+  );
+  const head = el("button", "twisty");
+  head.append(el("span", "chevron"), el("span", "name", node.name));
+  const files = count(node);
+  if (files) head.append(el("span", "n", String(files)));
+  head.title = root
+    ? `${displayPath(node.path)}${node.enabled ? "" : "\nnot saving here"}`
+    : displayPath(node.path);
+  head.addEventListener("click", () => toggle(node.path));
+  item.append(head);
+  if (root) {
+    const shown = displayPath(node.path);
+    item.append(el("span", "path", shown.slice(0, shown.lastIndexOf("/") + 1)));
+  }
+  if (!shut) {
+    const list = el("ul");
+    for (const child of node.children) {
+      list.append(
+        child.type === "dir"
+          ? dirNode(child, open, false)
+          : fileNode(child, open),
+      );
+    }
+    if (root && !node.children.length) {
+      list.append(
+        el(
+          "li",
+          "none",
+          node.exists ? "no saved posts yet" : "folder not created yet",
+        ),
+      );
+    }
+    item.append(list);
+  }
+  return item;
+}
+
+function count(node) {
+  return node.children.reduce(
+    (n, child) => n + (child.type === "dir" ? count(child) : 1),
+    0,
+  );
+}
+
+function renderTree() {
+  const list = $("posts-tree");
+  const open = openFiles();
+  list.replaceChildren(...tree.map((root) => dirNode(root, open, true)));
+  const total = tree.reduce((n, root) => n + count(root), 0);
+  $("posts-count").textContent = total ? String(total) : "";
+}
+
+export async function refreshPosts() {
+  try {
+    tree = await api.get("/api/drafts");
+    $("posts-error").hidden = true;
+  } catch (error) {
+    $("posts-error").textContent = `couldn't list posts: ${error.message}`;
+    $("posts-error").hidden = false;
+  }
+  renderTree();
+}
+
+export function postsChanged(next) {
+  current = { ...current, ...next };
+  renderCurrent();
+  renderTree();
+}
+
+export function initPosts(options) {
+  handlers = options;
+  $("posts-refresh").addEventListener("click", refreshPosts);
+  renderCurrent();
+  return refreshPosts();
+}

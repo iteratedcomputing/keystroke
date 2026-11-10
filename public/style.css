@@ -1562,3 +1562,197 @@ kbd {
     box-shadow: 0 0 0 5px var(--accent-soft);
   }
 }
+
+.current-draft {
+  display: grid;
+  grid-template-columns: 8px 1fr;
+  column-gap: 8px;
+  row-gap: 2px;
+  align-items: center;
+  padding: 8px 10px;
+  border-radius: 8px;
+  background: var(--raised);
+  border: 1px solid var(--border);
+}
+
+.current-draft .dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--accent);
+}
+
+.current-draft.saved .dot {
+  background: var(--faint);
+}
+
+.current-draft.unsaved {
+  border-color: var(--accent-soft);
+  border-style: dashed;
+}
+
+.current-draft .draft-title {
+  margin: 0;
+  font-size: 13px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.current-draft .draft-where {
+  grid-column: 2;
+  margin: 0;
+  font-size: 11px;
+  line-height: 1.4;
+  color: var(--dim);
+  word-break: break-all;
+}
+
+.current-draft .state {
+  color: var(--accent);
+}
+
+.current-draft.saved .state {
+  color: var(--dim);
+}
+
+.current-draft code {
+  font-family: var(--mono);
+  font-size: 10.5px;
+  color: var(--faint);
+}
+
+.tree,
+.tree ul {
+  list-style: none;
+  padding: 0;
+  margin: 0;
+}
+
+.tree {
+  max-height: 320px;
+  overflow-y: auto;
+}
+
+.tree ul {
+  margin-left: 7px;
+  padding-left: 8px;
+  border-left: 1px solid var(--border);
+}
+
+.tree > li + li {
+  margin-top: 8px;
+}
+
+.tree button.twisty {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  width: 100%;
+  padding: 4px 6px;
+  border: none;
+  border-radius: 6px;
+  background: none;
+  color: var(--text);
+  font-family: var(--sans);
+  font-size: 13px;
+  text-align: left;
+  transition: background 0.15s;
+}
+
+.tree button.twisty:hover {
+  background: var(--raised);
+}
+
+.tree .chevron {
+  flex: none;
+  width: 6px;
+  height: 6px;
+  border: solid var(--dim);
+  border-width: 0 1.5px 1.5px 0;
+  transform: rotate(45deg) translate(-1px, -1px);
+  transition: transform 0.15s;
+}
+
+.tree li.shut > .twisty .chevron {
+  transform: rotate(-45deg);
+}
+
+.tree .twisty .name {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.tree li.off > .twisty .name {
+  color: var(--dim);
+}
+
+.tree .twisty .n {
+  font-family: var(--mono);
+  font-size: 10px;
+  color: var(--faint);
+}
+
+.tree li.dir > .path {
+  display: block;
+  margin: -2px 0 4px 18px;
+  font-family: var(--mono);
+  font-size: 10.5px;
+  color: var(--faint);
+}
+
+.tree li.file {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  padding: 0 6px 0 0;
+  border-radius: 6px;
+  transition: background 0.15s;
+}
+
+.tree li.file:hover {
+  background: var(--raised);
+}
+
+.tree li.file button.open {
+  flex: 1;
+  min-width: 0;
+  padding: 4px 6px;
+  border: none;
+  background: none;
+  color: var(--text);
+  font-family: var(--sans);
+  font-size: 13px;
+  text-align: left;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.tree li.file button.open:hover {
+  color: var(--accent);
+}
+
+.tree li.file.current {
+  background: var(--accent-soft);
+}
+
+.tree li.file.current button.open {
+  color: var(--accent);
+  cursor: default;
+}
+
+.tree .when {
+  flex: none;
+  font-size: 11px;
+  color: var(--faint);
+}
+
+.tree li.none {
+  padding: 4px 6px;
+  font-size: 12px;
+  color: var(--faint);
+}
