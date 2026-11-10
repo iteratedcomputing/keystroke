@@ -70,6 +70,12 @@ gitignored. env overrides: `KEYSTROKE_HOOK`, `KEYSTROKE_DRAFTS_DIR`,
   structured feedback on clarity, structure, and turns of phrase. concrete
   rewrites show up inline in the draft as a diff (old text struck in red, new
   text in green) with ✓ to apply and ✕ to dismiss, and as diffs in the chat
+- **proofread** (right): one click sends the draft to a fast, cheap model
+  (`anthropic/claude-haiku-5.5` by default; change it in the box) for a
+  punch list of typos, grammar, doubled words, punctuation, and word choice.
+  each fix is a row tagged by kind with ✓ and ✕, shows inline in the draft
+  like any other suggestion, and `accept all` takes the rest. quoted
+  blockquotes are left alone
 - **dictation**: press space when you're not typing (or in an empty prompt
   box, or the mic button) to speak into whichever prompt box is showing:
   the open passage, otherwise the whole-draft chat. space or esc stops.

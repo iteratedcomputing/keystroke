@@ -38,6 +38,29 @@ export function systemPrompt(published = [], profile = "") {
   ].join("\n");
 }
 
+export const PROOF_SYSTEM = [
+  "You are a meticulous copy editor. You fix mechanics and word choice, never structure, argument, or voice.",
+  "The writer decides on every change, so only flag what is clearly wrong or clearly better.",
+].join(" ");
+
+export const PROOF_PROMPT = `Proofread this draft and reply with a punch list and nothing else: one line per fix, in this form
+
+- **kind**: <edit><old>exact text from the draft</old><new>fixed text</new></edit>
+
+kind is one of: spelling, grammar, repeat, punctuation, word choice.
+
+- spelling: typos and misspellings
+- grammar: tense, agreement, missing or extra words, swapped word order
+- repeat: a word accidentally doubled, or the same word used again too close by
+- punctuation: only real mistakes, not style preferences
+- word choice: a vague word where a clearly more precise one fits. Keep these few.
+
+Quote just enough in old for it to appear exactly once in the draft, copied character for character. Never touch text inside > blockquotes, since those quote other writers. If there is nothing to fix, reply with "nothing to fix".`;
+
+export function proofMessage({ title, content }) {
+  return `${PROOF_PROMPT}\n\n${draftBlock(title, content)}`;
+}
+
 export const DRAFT_PROMPT = `Give me structured feedback on this draft:
 
 1. Clarity: is the main point clear? Where would a reader get lost?

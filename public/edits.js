@@ -23,6 +23,21 @@ function diffBlock(before, after) {
   return `\n\`\`\`diff\n${lines.join("\n")}\n\`\`\`\n`;
 }
 
+const PUNCH_ITEM =
+  /(?:\*\*([^*\n]+?)\*\*\s*:?\s*)?<edit>\s*<old>([\s\S]*?)<\/old>\s*<new>([\s\S]*?)<\/new>\s*<\/edit>/g;
+
+export function parsePunchList(text) {
+  const items = [];
+  for (const match of (text || "").matchAll(PUNCH_ITEM)) {
+    const before = trimNewlines(match[2]);
+    const after = trimNewlines(match[3]);
+    if (!before || before === after) continue;
+    const kind = (match[1] || "fix").trim().toLowerCase().replace(/:$/, "");
+    items.push({ kind, before, after });
+  }
+  return items;
+}
+
 export function editsAsDiff(text) {
   const replaced = (text || "").replace(EDIT_BLOCK, (_, before, after) =>
     diffBlock(trimNewlines(before), trimNewlines(after)),

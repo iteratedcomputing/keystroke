@@ -1,4 +1,4 @@
-import { locateEdits, parseEdits } from "./edits.js";
+import { editKey, locateEdits, parseEdits } from "./edits.js";
 import { shortModel } from "./threads.js";
 import { widget } from "./editor.js";
 
@@ -19,7 +19,11 @@ function resolved() {
 
 function threads() {
   const session = ctx.session();
-  return [...(session.chat?.tabs ?? []), ...(session.notes ?? [])];
+  return [
+    ...(session.chat?.tabs ?? []),
+    ...(session.notes ?? []),
+    ...(session.proof ? [session.proof] : []),
+  ];
 }
 
 function allEdits() {
@@ -41,6 +45,7 @@ function accept(suggestion) {
   const { editor } = ctx;
   const current = editor.value.slice(suggestion.from, suggestion.to);
   if (current === suggestion.before) {
+    resolve(suggestion, "accepted");
     editor.replace(
       suggestion.from,
       suggestion.to,
@@ -98,6 +103,28 @@ export function renderSuggestions() {
       },
     ]),
   );
+  ctx.onRender?.();
+}
+
+export function editStatus(edit) {
+  const outcome = resolved()[editKey(edit)];
+  if (outcome) return outcome;
+  return ctx.editor.value.includes(edit.before) ? "open" : "missing";
+}
+
+export function acceptEdit(edit) {
+  const from = ctx.editor.value.indexOf(edit.before);
+  if (from === -1) return;
+  accept({ ...edit, key: editKey(edit), from, to: from + edit.before.length });
+}
+
+export function rejectEdit(edit) {
+  reject({ ...edit, key: editKey(edit) });
+}
+
+export function revealEdit(edit) {
+  const from = ctx.editor.value.indexOf(edit.before);
+  if (from !== -1) ctx.editor.scrollTo(from);
 }
 
 export function initSuggestions(options) {
