@@ -21,7 +21,15 @@ import { initPosts, postsChanged, refreshPosts } from "./posts.js";
 import { applyEdit, linkEdit } from "./editing.js";
 import { createEditor } from "./editor.js";
 import { initSuggestions, renderSuggestions } from "./suggestions.js";
-import { onThreadDone, onThreadsChanged } from "./threads.js";
+import { onThreadDone, onThreadsChanged, stopThread } from "./threads.js";
+import {
+  blankSession,
+  closeTab as withoutTab,
+  isBlank,
+  loadTabs,
+  tabLabel,
+  tabWithFile,
+} from "./tabs.js";
 import { initUsage, refreshUsage } from "./usage.js";
 import {
   initPunchList,
@@ -34,6 +42,7 @@ import { initVoice, listening, spaceStartsVoice, startVoice } from "./voice.js";
 import { closeFind, findEdited, initFind, openFind, step } from "./find.js";
 
 const SESSION_KEY = "keystroke.session";
+const TABS_KEY = "keystroke.tabs";
 const LAYOUT_KEY = "keystroke.layout";
 const DURATIONS = [10, 15, 30, 45, 60];
 
@@ -45,9 +54,9 @@ const screens = ["setup", "select", "write", "done"];
 
 let status = null;
 let session = null;
+let tabState = null;
 let ticker = null;
 let submitting = false;
-let dirty = false;
 let saveDir = "";
 let layout = { left: false, right: false, ...loadJson(LAYOUT_KEY) };
 
@@ -121,16 +130,6 @@ function show(name) {
   applyLayout();
 }
 
-function blankSession() {
-  return {
-    deadline: null,
-    durationMinutes: null,
-    title: "",
-    content: "",
-    files: {},
-  };
-}
-
 function loadSession() {
   try {
     return JSON.parse(localStorage.getItem(SESSION_KEY));
@@ -140,17 +139,103 @@ function loadSession() {
 }
 
 function saveSession() {
-  localStorage.setItem(SESSION_KEY, JSON.stringify(session));
+  tabState.active = session.id;
+  try {
+    localStorage.setItem(TABS_KEY, JSON.stringify(tabState));
+  } catch {}
 }
 
-function resetSession() {
-  session = blankSession();
-  dirty = false;
+function sessionSwapped() {
   saveSession();
   chatSessionChanged();
   passagesSessionChanged();
   proofSessionChanged();
   renderSuggestions();
+  renderTabs();
+}
+
+function resetSession() {
+  const fresh = blankSession(session.id);
+  tabState.tabs = tabState.tabs.map((t) => (t.id === session.id ? fresh : t));
+  session = fresh;
+  sessionSwapped();
+}
+
+function threadIds(tab) {
+  return [
+    ...(tab.chat?.tabs ?? []).map((t) => t.id),
+    ...(tab.notes ?? []).map((n) => n.id),
+    ...(tab.proof ? [tab.proof.id] : []),
+  ];
+}
+
+function renderTabs() {
+  const bar = $("doc-tabs");
+  bar.hidden = tabState.tabs.length < 2;
+  bar.replaceChildren(
+    ...tabState.tabs.map((tab) => {
+      const item = document.createElement("div");
+      item.className = `doc-tab${tab.id === session.id ? " active" : ""}${tab.dirty ? " dirty" : ""}`;
+      const open = document.createElement("button");
+      open.className = "doc-tab-open";
+      open.textContent = tabLabel(tab);
+      open.title =
+        Object.values(tab.files).map(displayPath).join("\n") || "not saved yet";
+      open.addEventListener("click", () => activate(tab.id));
+      const close = document.createElement("button");
+      close.className = "doc-tab-close";
+      close.textContent = "×";
+      close.title = tab.dirty ? "save and close" : "close";
+      close.addEventListener("click", () => closeTab(tab.id));
+      item.append(open, close);
+      return item;
+    }),
+  );
+}
+
+function activate(id) {
+  if (id === session.id || timed()) return;
+  const tab = tabState.tabs.find((t) => t.id === id);
+  if (!tab) return;
+  session = tab;
+  sessionSwapped();
+  renderWrite();
+}
+
+function openTab(tab) {
+  if (isBlank(session)) {
+    tabState.tabs = tabState.tabs.map((t) => (t.id === session.id ? tab : t));
+  } else {
+    const index = tabState.tabs.findIndex((t) => t.id === session.id);
+    tabState.tabs.splice(index + 1, 0, tab);
+  }
+  session = tab;
+  sessionSwapped();
+  renderWrite();
+}
+
+async function closeTab(id) {
+  const tab = tabState.tabs.find((t) => t.id === id);
+  if (!tab || (tab.id === session.id && timed())) return;
+  if (tab.dirty && !(await save(tab))) return;
+  for (const thread of threadIds(tab)) stopThread(thread);
+  tabState = withoutTab(tabState, id);
+  if (session.id === id) {
+    session = tabState.tabs.find((t) => t.id === tabState.active);
+    sessionSwapped();
+    renderWrite();
+  } else {
+    saveSession();
+    renderTabs();
+    updateSaveStatus();
+  }
+}
+
+function cycleTab(step) {
+  const index = tabState.tabs.findIndex((t) => t.id === session.id);
+  const next =
+    tabState.tabs[(index + step + tabState.tabs.length) % tabState.tabs.length];
+  activate(next.id);
 }
 
 async function fetchStatus() {
@@ -243,7 +328,7 @@ function updatePreview() {
 
 function updateSaveStatus() {
   const files = Object.values(session.files);
-  const state = dirty ? "edited since save" : "saved";
+  const state = session.dirty ? "edited since save" : "saved";
   const where =
     files.length === 1 ? displayPath(files[0]) : `${files.length} folders`;
   $("save-status").textContent = files.length ? `${state} · ${where}` : "";
@@ -251,29 +336,33 @@ function updateSaveStatus() {
   postsChanged({
     title: session.title,
     files: session.files,
-    dirty,
+    dirty: session.dirty,
     destination: saveDir,
+    elsewhere: tabState.tabs
+      .filter((t) => t.id !== session.id)
+      .flatMap((t) => Object.values(t.files)),
   });
 }
 
-async function save() {
-  if (!session.content.trim() && !session.title.trim()) return true;
+async function save(tab = session) {
+  if (!tab.content.trim() && !tab.title.trim()) return true;
   try {
     const res = await fetch("/api/save", {
       method: "POST",
       headers: { "content-type": "application/json" },
       body: JSON.stringify({
-        title: session.title,
-        content: session.content,
-        files: session.files,
+        title: tab.title,
+        content: tab.content,
+        files: tab.files,
       }),
     });
     const body = await res.json();
     if (!res.ok) throw new Error(body.error);
-    session.files = body.files;
-    dirty = false;
+    tab.files = body.files;
+    tab.dirty = false;
     saveSession();
     updateSaveStatus();
+    renderTabs();
     refreshPosts();
     return true;
   } catch (error) {
@@ -283,7 +372,12 @@ async function save() {
 }
 
 async function openDraft(file) {
-  if (timed() || !(await save())) return;
+  if (timed()) return;
+  const existing = tabWithFile(tabState, file);
+  if (existing) {
+    activate(existing.id);
+    return;
+  }
   let draft;
   try {
     draft = await api.get(`/api/drafts/file?path=${encodeURIComponent(file)}`);
@@ -291,22 +385,17 @@ async function openDraft(file) {
     $("save-status").textContent = `couldn't open: ${error.message}`;
     return;
   }
-  resetSession();
-  session.title = draft.title;
-  session.content = draft.content;
-  session.files = {
-    [draft.path.slice(0, draft.path.lastIndexOf("/"))]: draft.path,
-  };
-  saveSession();
-  renderWrite();
+  openTab({
+    ...blankSession(),
+    title: draft.title,
+    content: draft.content,
+    files: { [draft.path.slice(0, draft.path.lastIndexOf("/"))]: draft.path },
+  });
 }
 
-async function newPost(title = "") {
-  if (!(await save())) return;
-  resetSession();
-  session.title = title;
-  saveSession();
-  renderWrite();
+function newPost(title = "") {
+  if (timed()) return;
+  openTab({ ...blankSession(), title });
 }
 
 function requestTimer() {
@@ -528,8 +617,9 @@ function edited() {
   session.title = $("title").value;
   session.content = editor.value;
   editorEdited(before, session.content);
-  dirty = true;
+  session.dirty = true;
   saveSession();
+  renderTabs();
   updateWordCount();
   updatePreview();
   updateSaveStatus();
@@ -595,6 +685,14 @@ document.addEventListener("keydown", (event) => {
     return;
   }
   if (timed()) return;
+  if (
+    event.shiftKey &&
+    (event.code === "BracketRight" || event.code === "BracketLeft")
+  ) {
+    event.preventDefault();
+    cycleTab(event.code === "BracketRight" ? 1 : -1);
+    return;
+  }
   if (key === "s") {
     event.preventDefault();
     save();
@@ -620,13 +718,9 @@ async function init() {
     return;
   }
   $("version").textContent = `v${status.version}`;
-  session = { ...blankSession(), ...(loadSession() ?? {}) };
-  if (session.file && !Object.keys(session.files).length) {
-    session.files = {
-      [session.file.slice(0, session.file.lastIndexOf("/"))]: session.file,
-    };
-  }
-  delete session.file;
+  tabState = loadTabs(loadJson(TABS_KEY), loadSession());
+  session = tabState.tabs.find((t) => t.id === tabState.active);
+  renderTabs();
   renderWrite();
   let config;
   try {

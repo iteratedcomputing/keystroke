@@ -5,7 +5,13 @@ const $ = (id) => document.getElementById(id);
 const COLLAPSED_KEY = "keystroke.posts.collapsed";
 
 let tree = [];
-let current = { title: "", files: {}, dirty: false, destination: "" };
+let current = {
+  title: "",
+  files: {},
+  dirty: false,
+  destination: "",
+  elsewhere: [],
+};
 let handlers = {};
 let collapsed = new Set(loadCollapsed());
 
@@ -93,9 +99,13 @@ function toggle(dir) {
 }
 
 function fileNode(node, open) {
-  const item = el("li", `file${open.has(node.path) ? " current" : ""}`);
+  const tabbed = current.elsewhere.includes(node.path);
+  const item = el(
+    "li",
+    `file${open.has(node.path) ? " current" : tabbed ? " tabbed" : ""}`,
+  );
   const button = el("button", "open", node.title);
-  button.title = `${displayPath(node.path)}\n${node.words} words`;
+  button.title = `${displayPath(node.path)}\n${node.words} words${tabbed ? "\nopen in another tab" : ""}`;
   button.addEventListener("click", () => {
     if (!open.has(node.path)) handlers.onOpen?.(node.path);
   });
