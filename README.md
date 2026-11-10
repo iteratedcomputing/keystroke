@@ -39,6 +39,10 @@ gitignored. env overrides: `KEYSTROKE_HOOK`, `KEYSTROKE_DRAFTS_DIR`,
 
 ## sidebars
 
+- **posts** (cmd+b, left): the open draft sits on top with where it lives —
+  or, before its first save, the exact file cmd+s will create. below it,
+  every saved post in your folders as a tree (subfolders included, newest
+  first); click one to open it, which saves the current draft first
 - **folders and ideas** (cmd+b, left): tick one or more folders and every
   save writes the draft to each of them. below that, jot ideas; `write it`
   starts a new draft titled with the idea. each idea is a markdown file in
