@@ -1,6 +1,13 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { chmodSync, existsSync, mkdtempSync, writeFileSync } from "node:fs";
+import {
+  chmodSync,
+  existsSync,
+  mkdirSync,
+  mkdtempSync,
+  utimesSync,
+  writeFileSync,
+} from "node:fs";
 import { readFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import path from "node:path";
@@ -313,6 +320,69 @@ test("save writes to every enabled destination", async (t) => {
   });
   assert.deepEqual(again.files, first.files);
   assert.equal(await readFile(again.files[second], "utf8"), "two");
+});
+
+test("drafts lists saved posts as a tree, newest first, folders on top", async (t) => {
+  const draftsDir = tempDir("drafts");
+  mkdirSync(path.join(draftsDir, "series", "empty"), { recursive: true });
+  writeFileSync(
+    path.join(draftsDir, "series", "2026-11-01-part-one.md"),
+    "a b",
+  );
+  const old = path.join(draftsDir, "2026-11-02-old-thing.md");
+  writeFileSync(old, "old");
+  utimesSync(old, new Date("2026-11-02"), new Date("2026-11-02"));
+  writeFileSync(path.join(draftsDir, "notes.txt"), "skip");
+  writeFileSync(path.join(draftsDir, ".hidden.md"), "skip");
+  const app = createApp({ draftsDir, stateDir: tempDir("state") });
+  t.after(() => app.close());
+  const base = await listen(app);
+  const save = await fetch(`${base}/api/save`, {
+    method: "POST",
+    body: JSON.stringify({
+      title: "Fresh",
+      content: "# Fresh Take\n\nthree words here",
+    }),
+  });
+  const { file } = await save.json();
+  const [root] = await (await fetch(`${base}/api/drafts`)).json();
+  assert.equal(root.path, draftsDir);
+  assert.equal(root.enabled, true);
+  assert.deepEqual(
+    root.children.map((n) => n.name),
+    ["series", path.basename(file), "2026-11-02-old-thing.md"],
+  );
+  assert.equal(root.children[0].type, "dir");
+  assert.deepEqual(
+    root.children[0].children.map((n) => n.title),
+    ["part one"],
+  );
+  const files = root.children.filter((n) => n.type === "file");
+  assert.deepEqual(files.map((n) => n.title).sort(), [
+    "Fresh Take",
+    "old thing",
+  ]);
+  assert.equal(files.find((n) => n.path === file).words, 5);
+});
+
+test("drafts file reads a saved post but nothing outside your folders", async (t) => {
+  const draftsDir = tempDir("drafts");
+  const post = path.join(draftsDir, "2026-11-09-my-post.md");
+  writeFileSync(post, "hello there");
+  const app = createApp({ draftsDir, stateDir: tempDir("state") });
+  t.after(() => app.close());
+  const base = await listen(app);
+  const read = (p) =>
+    fetch(`${base}/api/drafts/file?path=${encodeURIComponent(p)}`);
+  const ok = await (await read(post)).json();
+  assert.deepEqual(ok, {
+    path: post,
+    title: "my post",
+    content: "hello there",
+  });
+  assert.equal((await read(path.join(draftsDir, "..", "x.md"))).status, 404);
+  assert.equal((await read(`${draftsDir}/../../etc/passwd`)).status, 404);
+  assert.equal((await read(path.join(draftsDir, "missing.md"))).status, 404);
 });
 
 test("ideas are markdown files that can be added, listed, and archived", async (t) => {
