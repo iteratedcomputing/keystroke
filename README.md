@@ -59,6 +59,10 @@ gitignored. env overrides: `KEYSTROKE_HOOK`, `KEYSTROKE_DRAFTS_DIR`,
   feedback requests get the digests, sources, and voice profile instead of
   full posts. `KEYSTROKE_DIGEST_MODEL` picks the model (defaults to your
   first feedback model); hover a post to read its digest
+- **ai usage** (left): every openrouter call is appended to `usage.jsonl` in
+  the state folder (time, task, model, tokens in and out, cost) for later
+  analysis. the panel shows today's spend, this month's total, and a row per
+  task and model: whole draft, passages, proofread, post digests, voice profile
 - **feedback** (cmd+l, right): chat with any [openrouter](https://openrouter.ai)
   model about the whole draft. each tab is a model, so `send to all` runs the
   same prompt against several side by side. the default prompt asks for

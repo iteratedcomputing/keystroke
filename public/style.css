@@ -1756,3 +1756,59 @@ kbd {
   font-size: 12px;
   color: var(--faint);
 }
+
+.usage-month,
+.usage-file {
+  margin: 0;
+  font-size: 12px;
+  color: var(--dim);
+}
+
+.usage-file {
+  font-family: var(--mono);
+  font-size: 10px;
+  color: var(--faint);
+  overflow-wrap: anywhere;
+}
+
+.usage-tasks {
+  list-style: none;
+  padding: 0;
+  margin: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+}
+
+.usage-tasks li {
+  display: grid;
+  grid-template-columns: 1fr auto auto 52px;
+  align-items: baseline;
+  gap: 8px;
+  padding: 4px 8px;
+  border-radius: 6px;
+  font-size: 12px;
+  transition: background 0.15s;
+}
+
+.usage-tasks li:hover {
+  background: var(--raised);
+}
+
+.usage-tasks .task {
+  color: var(--text);
+}
+
+.usage-tasks .model,
+.usage-tasks .calls {
+  font-family: var(--mono);
+  font-size: 10px;
+  color: var(--faint);
+}
+
+.usage-tasks .cost {
+  font-family: var(--mono);
+  font-size: 11px;
+  color: var(--accent);
+  text-align: right;
+}

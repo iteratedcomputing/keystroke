@@ -19,6 +19,7 @@ import {
   saveDraft,
 } from "./drafts.js";
 import { createIdeas, resolveIdeasDir } from "./ideas.js";
+import { createUsage } from "./usage.js";
 import { createLinkPreviews, validPreviewUrl } from "./links.js";
 import { createSubstack, resolvePublishedDir } from "./substack.js";
 import { createDigests } from "./digest.js";
@@ -103,6 +104,8 @@ function serveStatic(res, publicDir, urlPath) {
   createReadStream(filePath).pipe(res);
 }
 
+const TASKS = ["draft", "passage", "proofread"];
+
 export function createApp({
   hookPaths,
   publicDir = PUBLIC_DIR,
@@ -122,9 +125,11 @@ export function createApp({
     publication: env.KEYSTROKE_SUBSTACK,
     fetchImpl,
   });
+  const usage = createUsage({ file: path.join(stateDir, "usage.jsonl") });
   const openrouter = createOpenRouter({
     apiKey: env.OPENROUTER_API_KEY,
     fetchImpl,
+    onUsage: usage.record,
   });
   const digests = createDigests({
     dir: publishedDir,
@@ -221,8 +226,18 @@ export function createApp({
       res.on("close", () => {
         if (!res.writableFinished) controller.abort();
       });
-      const failure = await openrouter.streamChat(body, res, controller.signal);
+      const task = TASKS.includes(body.task) ? body.task : "chat";
+      const failure = await openrouter.streamChat(
+        { ...body, task },
+        res,
+        controller.signal,
+      );
       if (failure) sendJson(res, failure.status, { error: failure.error });
+      return;
+    }
+
+    if (req.method === "GET" && urlPath === "/api/usage") {
+      sendJson(res, 200, { ...(await usage.summary()), file: usage.file });
       return;
     }
 

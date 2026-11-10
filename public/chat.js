@@ -179,7 +179,11 @@ function send(tabs) {
   const ready = tabs.filter((t) => !isRunning(t.id));
   if (!ready.length) return;
   for (const tab of ready) {
-    runThread(tab, { ...message }, { persist: ctx.persist, onUpdate: render });
+    runThread(
+      tab,
+      { ...message },
+      { persist: ctx.persist, onUpdate: render, task: "draft" },
+    );
   }
   $("draft-prompt").value = "";
   $("draft-attach").checked = false;
