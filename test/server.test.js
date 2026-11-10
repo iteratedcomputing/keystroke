@@ -4,6 +4,7 @@ import {
   chmodSync,
   existsSync,
   mkdirSync,
+  readdirSync,
   mkdtempSync,
   utimesSync,
   writeFileSync,
@@ -320,6 +321,53 @@ test("save writes to every enabled destination", async (t) => {
   });
   assert.deepEqual(again.files, first.files);
   assert.equal(await readFile(again.files[second], "utf8"), "two");
+});
+
+test("save writes an opened file back in place and nowhere else", async (t) => {
+  const draftsDir = tempDir("drafts");
+  const off = tempDir("off");
+  mkdirSync(path.join(draftsDir, "drafts"));
+  const nested = path.join(draftsDir, "drafts", "01-intro.md");
+  const elsewhere = path.join(off, "old.md");
+  writeFileSync(nested, "before");
+  writeFileSync(elsewhere, "before");
+  const app = createApp({ draftsDir, stateDir: tempDir("state") });
+  t.after(() => app.close());
+  const base = await listen(app);
+  await fetch(`${base}/api/config`, {
+    method: "PUT",
+    body: JSON.stringify({
+      destinations: [
+        { path: draftsDir, enabled: true },
+        { path: off, enabled: false },
+      ],
+    }),
+  });
+  const save = async (body) =>
+    (
+      await fetch(`${base}/api/save`, {
+        method: "POST",
+        body: JSON.stringify(body),
+      })
+    ).json();
+  const one = await save({
+    title: "Intro",
+    content: "after",
+    files: { [path.dirname(nested)]: nested },
+  });
+  assert.deepEqual(one.files, { [draftsDir]: nested });
+  assert.equal(await readFile(nested, "utf8"), "after");
+  const two = await save({
+    title: "Old",
+    content: "after",
+    files: { [off]: elsewhere },
+  });
+  assert.equal(await readFile(elsewhere, "utf8"), "after");
+  assert.deepEqual(two.files, { [off]: elsewhere });
+  assert.deepEqual(readdirSync(draftsDir).sort(), ["drafts"]);
+  assert.deepEqual(readdirSync(path.join(draftsDir, "drafts")), [
+    "01-intro.md",
+  ]);
 });
 
 test("drafts lists saved posts as a tree, newest first, folders on top", async (t) => {

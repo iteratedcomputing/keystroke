@@ -19,12 +19,14 @@ function freshPath(dir, title) {
   return candidate;
 }
 
+export function insideDir(file, dir) {
+  return path.resolve(file).startsWith(`${path.resolve(dir)}${path.sep}`);
+}
+
 export async function saveDraft({ dir, title, content, file }) {
   await mkdir(dir, { recursive: true });
   const reuse =
-    typeof file === "string" &&
-    file.endsWith(".md") &&
-    path.dirname(path.resolve(file)) === dir;
+    typeof file === "string" && file.endsWith(".md") && insideDir(file, dir);
   const target = reuse ? path.resolve(file) : freshPath(dir, title);
   await writeFile(target, content);
   return target;
@@ -106,9 +108,7 @@ export async function listDrafts(destinations) {
 
 export async function readDraftFile(file, destinations) {
   const resolved = path.resolve(file);
-  const inside = destinations.some((d) =>
-    resolved.startsWith(`${path.resolve(d.path)}${path.sep}`),
-  );
+  const inside = destinations.some((d) => insideDir(resolved, d.path));
   if (!inside || !resolved.endsWith(".md")) return null;
   try {
     return await readFile(resolved, "utf8");
