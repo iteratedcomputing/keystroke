@@ -46,8 +46,11 @@ function render(summary) {
       item.title = `${row.model}\n${tokens(row.input)} in · ${tokens(row.output)} out`;
       item.append(
         el("span", "task", TASKS[row.task] ?? row.task),
-        el("span", "model", shortModel(row.model)),
-        el("span", "calls", `${row.calls}×`),
+        el(
+          "span",
+          "detail",
+          `${shortModel(row.model)} · ${row.calls} call${row.calls === 1 ? "" : "s"}`,
+        ),
         el("span", "cost", money(row.cost)),
       );
       return item;
