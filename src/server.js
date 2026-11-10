@@ -135,7 +135,7 @@ export function createApp({
     dir: publishedDir,
     complete: openrouter.complete,
     model: async () =>
-      env.KEYSTROKE_DIGEST_MODEL || (await store.config()).models[0],
+      env.KEYSTROKE_DIGEST_MODEL || (await store.config()).taskModels.digest,
   });
 
   async function published({ retry = false } = {}) {
@@ -209,6 +209,16 @@ export function createApp({
           return;
         }
         patch.models = body.models;
+      }
+      if (body.taskModels !== undefined) {
+        if (
+          typeof body.taskModels !== "object" ||
+          Array.isArray(body.taskModels)
+        ) {
+          sendJson(res, 400, { error: "taskModels must be an object" });
+          return;
+        }
+        patch.taskModels = body.taskModels;
       }
       sendJson(res, 200, await store.updateConfig(patch));
       return;

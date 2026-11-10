@@ -57,8 +57,9 @@ gitignored. env overrides: `KEYSTROKE_HOOK`, `KEYSTROKE_DRAFTS_DIR`,
   across your recent posts, cached in `published/.digests/` and redone only
   when a post changes. links you cited are pulled out without a model.
   feedback requests get the digests, sources, and voice profile instead of
-  full posts. `KEYSTROKE_DIGEST_MODEL` picks the model (defaults to your
-  first feedback model); hover a post to read its digest
+  full posts. digests run on a cheap model (`anthropic/claude-haiku-5.5`
+  unless `KEYSTROKE_DIGEST_MODEL` or `taskModels.digest` in the state
+  folder's `config.json` says otherwise); hover a post to read its digest
 - **ai usage** (left): every openrouter call is appended to `usage.jsonl` in
   the state folder (time, task, model, tokens in and out, cost) for later
   analysis. the panel shows today's spend, this month's total, and a row per
