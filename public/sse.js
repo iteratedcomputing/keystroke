@@ -18,8 +18,10 @@ export function createSseParser(onEvent) {
       if (parsed.error) {
         onEvent({ error: parsed.error.message || String(parsed.error) });
       }
-      const text = parsed.choices?.[0]?.delta?.content;
-      if (text) onEvent({ text });
+      const delta = parsed.choices?.[0]?.delta;
+      if (delta?.reasoning) onEvent({ reasoning: delta.reasoning });
+      if (delta?.content) onEvent({ text: delta.content });
+      if (parsed.usage) onEvent({ usage: parsed.usage });
     }
   };
 }

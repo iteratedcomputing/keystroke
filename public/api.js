@@ -18,7 +18,15 @@ export const api = {
   del: (url) => request("DELETE", url),
 };
 
-export async function streamChat({ model, messages, task, signal, onText }) {
+export async function streamChat({
+  model,
+  messages,
+  task,
+  signal,
+  onText,
+  onReasoning = () => {},
+  onUsage = () => {},
+}) {
   const res = await fetch("/api/chat", {
     method: "POST",
     headers: { "content-type": "application/json" },
@@ -33,6 +41,8 @@ export async function streamChat({ model, messages, task, signal, onText }) {
   const feed = createSseParser((event) => {
     if (event.error) failure = event.error;
     if (event.text) onText(event.text);
+    if (event.reasoning) onReasoning(event.reasoning);
+    if (event.usage) onUsage(event.usage);
   });
   const decoder = new TextDecoder();
   const reader = res.body.getReader();
