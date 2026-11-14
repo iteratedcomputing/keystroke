@@ -370,7 +370,7 @@ test("save writes an opened file back in place and nowhere else", async (t) => {
   ]);
 });
 
-test("drafts lists saved posts as a tree, newest first, folders on top", async (t) => {
+test("drafts lists saved posts as a tree, newest first, folders on top, archive hidden", async (t) => {
   const draftsDir = tempDir("drafts");
   mkdirSync(path.join(draftsDir, "series", "empty"), { recursive: true });
   writeFileSync(
@@ -382,6 +382,8 @@ test("drafts lists saved posts as a tree, newest first, folders on top", async (
   utimesSync(old, new Date("2026-11-02"), new Date("2026-11-02"));
   writeFileSync(path.join(draftsDir, "notes.txt"), "skip");
   writeFileSync(path.join(draftsDir, ".hidden.md"), "skip");
+  mkdirSync(path.join(draftsDir, "archive"));
+  writeFileSync(path.join(draftsDir, "archive", "2026-10-01-out.md"), "skip");
   const app = createApp({ draftsDir, stateDir: tempDir("state") });
   t.after(() => app.close());
   const base = await listen(app);

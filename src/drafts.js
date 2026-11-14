@@ -59,6 +59,7 @@ async function walk(dir, depth, budget) {
   const nodes = [];
   for (const entry of entries) {
     if (entry.name.startsWith(".") || budget.left <= 0) continue;
+    if (entry.isDirectory() && entry.name === "archive") continue;
     const full = path.join(dir, entry.name);
     if (entry.isDirectory() && depth < MAX_DEPTH) {
       const children = await walk(full, depth + 1, budget);
