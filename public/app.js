@@ -580,6 +580,7 @@ document.addEventListener("keydown", (event) => {
 window.keystroke = {
   save: () => !$("screen-write").hidden && !timed() && save(),
   newPost: () => !$("screen-write").hidden && !timed() && newPost(),
+  closeTab: () => !$("screen-write").hidden && !timed() && closeTab(session.id),
   toggleLeft: () => writing() && toggleLeft(),
   toggleRight: () => writing() && toggleRight(),
   askSelection: () => writing() && askSelection(),

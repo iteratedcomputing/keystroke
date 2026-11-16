@@ -257,6 +257,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, WKNavigationDelegate, 
 
   @objc func newPost(_ sender: Any?) { call("newPost") }
   @objc func savePost(_ sender: Any?) { call("save") }
+  @objc func closeTab(_ sender: Any?) { call("closeTab") }
   @objc func togglePreview(_ sender: Any?) { call("togglePreview") }
   @objc func toggleLeft(_ sender: Any?) { call("toggleLeft") }
   @objc func toggleRight(_ sender: Any?) { call("toggleRight") }
@@ -292,7 +293,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate, WKNavigationDelegate, 
     fileMenu.addItem(withTitle: "Show Drafts Folder", action: #selector(revealDrafts(_:)), keyEquivalent: "o")
     fileMenu.addItem(withTitle: "Add Save Folder…", action: #selector(pickFolder(_:)), keyEquivalent: "")
     fileMenu.addItem(.separator())
-    fileMenu.addItem(withTitle: "Close Window", action: #selector(NSWindow.performClose(_:)), keyEquivalent: "w")
+    fileMenu.addItem(withTitle: "Close Tab", action: #selector(closeTab(_:)), keyEquivalent: "w")
+    fileMenu.addItem(withTitle: "Close Window", action: #selector(NSWindow.performClose(_:)), keyEquivalent: "W")
     fileItem.submenu = fileMenu
     main.addItem(fileItem)
 
