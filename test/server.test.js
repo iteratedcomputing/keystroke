@@ -558,6 +558,7 @@ test("an idea reads with its body and research docs, and can be edited like a dr
     await fetch(`${base}/api/drafts/file?path=${encodeURIComponent(file)}`)
   ).json();
   assert.equal(opened.path, file);
+  assert.equal(opened.title, "Vice City");
   const saved = await (
     await postJson(base, "/api/save", {
       title: "Vice City",

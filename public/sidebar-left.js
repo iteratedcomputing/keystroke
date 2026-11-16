@@ -1,4 +1,5 @@
 import { api } from "./api.js";
+import { openMenu } from "./context-menu.js";
 
 const $ = (id) => document.getElementById(id);
 const native = window.webkit?.messageHandlers?.keystroke;
@@ -90,31 +91,53 @@ async function addDestination(dir) {
   if (ok) $("destination-input").value = "";
 }
 
+async function archiveIdea(idea) {
+  await api.del(`/api/ideas/${idea.id}`);
+  ideas = ideas.filter((i) => i.id !== idea.id);
+  renderIdeas();
+}
+
 function renderIdeas() {
   const list = $("ideas");
   list.replaceChildren();
   for (const idea of ideas) {
     const item = el("li");
-    item.append(el("p", "text", idea.title));
+    const open = el("button", "text", idea.title);
+    open.title = "open the idea: summary, outline, notes and research";
+    open.addEventListener("click", () => handlers.onOpenIdea?.(idea.id));
+    item.append(open);
+    item.addEventListener("contextmenu", (event) =>
+      openMenu(event, [
+        { label: "open", action: () => handlers.onOpenIdea?.(idea.id) },
+        { label: "write it →", action: () => handlers.onWriteIdea?.(idea) },
+        "-",
+        {
+          label: "archive",
+          danger: true,
+          action: () => archiveIdea(idea),
+        },
+      ]),
+    );
     const actions = el("div", "idea-actions");
     const date = new Date(idea.created);
-    actions.append(
-      el(
-        "span",
-        "when",
-        date.toLocaleDateString(undefined, { month: "short", day: "numeric" }),
-      ),
+    const when = el(
+      "span",
+      "when",
+      date.toLocaleDateString(undefined, {
+        month: "short",
+        day: "numeric",
+        timeZone: /^\d{4}-\d{2}-\d{2}$/.test(idea.created) ? "UTC" : undefined,
+      }),
     );
+    if (idea.stage) when.append(` · ${idea.stage}`);
+    if (idea.research) when.append(el("span", "has-research", " · research"));
+    actions.append(when);
     const write = el("button", "subtle", "write it →");
     write.title = "start a new draft from this idea";
     write.addEventListener("click", () => handlers.onWriteIdea?.(idea));
     const remove = el("button", "remove", "×");
     remove.title = "archive idea";
-    remove.addEventListener("click", async () => {
-      await api.del(`/api/ideas/${idea.id}`);
-      ideas = ideas.filter((i) => i.id !== idea.id);
-      renderIdeas();
-    });
+    remove.addEventListener("click", () => archiveIdea(idea));
     actions.append(write, remove);
     item.append(actions);
     list.append(item);

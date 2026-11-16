@@ -45,7 +45,10 @@ const MAX_DEPTH = 3;
 const MAX_FILES = 500;
 
 export function draftTitle(name, content) {
-  const heading = content.trimStart().match(/^#\s+(.+)/);
+  const heading = content
+    .replace(/^---\n[\s\S]*?\n---\n?/, "")
+    .trimStart()
+    .match(/^#\s+(.+)/);
   if (heading) return heading[1].trim();
   return name
     .replace(/\.md$/, "")

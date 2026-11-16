@@ -57,7 +57,13 @@ gitignored. env overrides: `KEYSTROKE_HOOK`, `KEYSTROKE_DRAFTS_DIR`,
   starts a new draft titled with the idea. each idea is a markdown file in
   `ideas/` (gitignored, `KEYSTROKE_IDEAS_DIR` to move it): the `# heading`
   is its title, optional `stage:` and `created:` front matter sit above,
-  and anything below is your notes. `×` moves it to `ideas/archive/`
+  and anything below is your notes. `×` moves it to `ideas/archive/`.
+  click an idea to open its page: an **overview** (the summary under the
+  title, the outline, and the executive summary from its research doc), its
+  **notes** rendered in full, and its **research** (`ideas/research/<id>.md`,
+  plus any `<id>-*.md` companions), with working table-of-contents links.
+  `edit idea` opens the file in the editor, where cmd+s saves it in place;
+  esc or cmd+w goes back. right-click an idea to open, write, or archive it
 - **published** (left): set `KEYSTROKE_SUBSTACK` (e.g. `krmannix.substack.com`)
   in `.env` and keystroke syncs your substack posts from its rss feed into
   `published/` (gitignored, one markdown file per post) each time it opens.

@@ -1,3 +1,4 @@
+import { closeIdea, ideaOpen, initIdea, openIdea } from "./idea.js";
 import { marked } from "/vendor/marked.esm.js";
 import { api } from "./api.js";
 import {
@@ -194,7 +195,9 @@ function renderTabs() {
 }
 
 function activate(id) {
-  if (id === session.id || timed()) return;
+  if (timed()) return;
+  closeIdea();
+  if (id === session.id) return;
   const tab = tabState.tabs.find((t) => t.id === id);
   if (!tab) return;
   session = tab;
@@ -203,6 +206,7 @@ function activate(id) {
 }
 
 function openTab(tab) {
+  closeIdea();
   if (isBlank(session)) {
     tabState.tabs = tabState.tabs.map((t) => (t.id === session.id ? tab : t));
   } else {
@@ -606,7 +610,10 @@ document.addEventListener("keydown", (event) => {
 window.keystroke = {
   save: () => !$("screen-write").hidden && !timed() && save(),
   newPost: () => !$("screen-write").hidden && !timed() && newPost(),
-  closeTab: () => !$("screen-write").hidden && !timed() && closeTab(session.id),
+  closeTab: () => {
+    if (ideaOpen()) closeIdea();
+    else if (!$("screen-write").hidden && !timed()) closeTab(session.id);
+  },
   toggleLeft: () => writing() && toggleLeft(),
   toggleRight: () => writing() && toggleRight(),
   askSelection: () => writing() && askSelection(),
@@ -763,11 +770,17 @@ async function init() {
         if (timed()) return;
         newPost(idea.title);
       },
+      onOpenIdea: (id) => !timed() && openIdea(id),
     });
   } catch (error) {
     console.error("sidebar", error);
     return;
   }
+  initIdea({
+    onEdit: (file) => openDraft(file),
+    onWrite: (idea) => newPost(idea.title),
+    onError: (message) => ($("save-status").textContent = message),
+  });
   initPosts({
     onOpen: openDraft,
     onRenamed: draftRenamed,
