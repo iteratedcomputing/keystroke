@@ -393,6 +393,32 @@ async function openDraft(file) {
   });
 }
 
+function draftRenamed(from, to) {
+  for (const tab of tabState.tabs) {
+    for (const [dir, file] of Object.entries(tab.files)) {
+      if (file === from) tab.files[dir] = to;
+    }
+  }
+  saveSession();
+  renderTabs();
+  updateSaveStatus();
+}
+
+async function draftTrashed(file) {
+  const holding = tabState.tabs.filter((t) =>
+    Object.values(t.files).includes(file),
+  );
+  for (const tab of holding) {
+    for (const [dir, held] of Object.entries(tab.files)) {
+      if (held === file) delete tab.files[dir];
+    }
+    if (!tab.dirty) await closeTab(tab.id);
+  }
+  saveSession();
+  renderTabs();
+  updateSaveStatus();
+}
+
 function newPost(title = "") {
   if (timed()) return;
   openTab({ ...blankSession(), title });
@@ -742,7 +768,11 @@ async function init() {
     console.error("sidebar", error);
     return;
   }
-  initPosts({ onOpen: openDraft });
+  initPosts({
+    onOpen: openDraft,
+    onRenamed: draftRenamed,
+    onTrashed: draftTrashed,
+  });
   initChat({
     session: () => session,
     persist: saveSession,

@@ -1,4 +1,5 @@
 import { api } from "./api.js";
+import { copyText, openMenu } from "./context-menu.js";
 import { displayPath } from "./sidebar-left.js";
 
 const $ = (id) => document.getElementById(id);
@@ -13,6 +14,7 @@ let current = {
   elsewhere: [],
 };
 let handlers = {};
+let renaming = null;
 let collapsed = new Set(loadCollapsed());
 
 function loadCollapsed() {
@@ -98,12 +100,148 @@ function toggle(dir) {
   renderTree();
 }
 
+function showError(message) {
+  $("posts-error").textContent = message || "";
+  $("posts-error").hidden = !message;
+}
+
+function rootOf(file) {
+  return tree
+    .map((root) => root.path)
+    .filter((dir) => file.startsWith(`${dir}/`))
+    .sort((a, b) => b.length - a.length)[0];
+}
+
+async function reveal(target) {
+  try {
+    await api.post("/api/drafts/reveal", { path: target });
+  } catch (error) {
+    showError(`couldn't show in finder: ${error.message}`);
+  }
+}
+
+function copyPath(text) {
+  copyText(text).catch((error) => showError(`couldn't copy: ${error.message}`));
+}
+
+async function trash(node) {
+  try {
+    await api.post("/api/drafts/trash", { path: node.path });
+    showError("");
+    handlers.onTrashed?.(node.path);
+  } catch (error) {
+    showError(`couldn't delete: ${error.message}`);
+  }
+  refreshPosts();
+}
+
+async function commitRename(node, name) {
+  renaming = null;
+  const next = name.trim();
+  if (!next || `${next}.md` === node.name || next === node.name) {
+    renderTree();
+    return;
+  }
+  try {
+    const { path: moved } = await api.post("/api/drafts/rename", {
+      path: node.path,
+      name: next,
+    });
+    showError("");
+    handlers.onRenamed?.(node.path, moved);
+  } catch (error) {
+    showError(`couldn't rename: ${error.message}`);
+  }
+  refreshPosts();
+}
+
+function startRename(node) {
+  renaming = node.path;
+  renderTree();
+}
+
+function fileMenu(event, node, open) {
+  const root = rootOf(node.path);
+  openMenu(event, [
+    { note: displayPath(node.path), path: true },
+    {
+      label: open.has(node.path) ? "showing now" : "open",
+      action: () => !open.has(node.path) && handlers.onOpen?.(node.path),
+    },
+    { label: "reveal in finder", action: () => reveal(node.path) },
+    "-",
+    { label: "copy path", action: () => copyPath(node.path) },
+    {
+      label: "copy relative path",
+      action: () =>
+        copyPath(root ? node.path.slice(root.length + 1) : node.name),
+    },
+    "-",
+    { label: "rename…", hint: "↩", action: () => startRename(node) },
+    {
+      label: "delete",
+      danger: true,
+      action: () => [
+        { note: `move “${node.name}” to the trash?` },
+        { label: "move to trash", danger: true, action: () => trash(node) },
+        { label: "cancel" },
+      ],
+    },
+  ]);
+}
+
+function dirMenu(event, node) {
+  openMenu(event, [
+    { note: displayPath(node.path), path: true },
+    { label: "reveal in finder", action: () => reveal(node.path) },
+    { label: "copy path", action: () => copyPath(node.path) },
+  ]);
+}
+
+function renameField(node) {
+  const input = el("input", "rename");
+  input.value = node.name.replace(/\.md$/, "");
+  input.spellcheck = false;
+  input.setAttribute("aria-label", "new file name");
+  let done = false;
+  const finish = (commit) => {
+    if (done) return;
+    done = true;
+    if (commit) commitRename(node, input.value);
+    else {
+      renaming = null;
+      renderTree();
+    }
+  };
+  input.addEventListener("keydown", (event) => {
+    if (event.key === "Enter") {
+      event.preventDefault();
+      finish(true);
+    } else if (event.key === "Escape") {
+      event.preventDefault();
+      finish(false);
+    }
+  });
+  input.addEventListener("blur", () => finish(true));
+  requestAnimationFrame(() => {
+    input.focus();
+    input.select();
+  });
+  return input;
+}
+
 function fileNode(node, open) {
   const tabbed = current.elsewhere.includes(node.path);
   const item = el(
     "li",
     `file${open.has(node.path) ? " current" : tabbed ? " tabbed" : ""}`,
   );
+  item.addEventListener("contextmenu", (event) => fileMenu(event, node, open));
+  if (renaming === node.path) {
+    item.classList.add("renaming");
+    item.append(renameField(node));
+    return item;
+  }
   const button = el("button", "open", node.title);
   button.title = `${displayPath(node.path)}\n${node.words} words${tabbed ? "\nopen in another tab" : ""}`;
   button.addEventListener("click", () => {
@@ -127,6 +265,7 @@ function dirNode(node, open, root) {
     ? `${displayPath(node.path)}${node.enabled ? "" : "\nnot saving here"}`
     : displayPath(node.path);
   head.addEventListener("click", () => toggle(node.path));
+  head.addEventListener("contextmenu", (event) => dirMenu(event, node));
   item.append(head);
   if (root) {
     const shown = displayPath(node.path);
