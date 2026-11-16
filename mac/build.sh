@@ -48,7 +48,9 @@ cat > "$out/Contents/Info.plist" <<PLIST
 </plist>
 PLIST
 
-iconset=$(mktemp -d)/Keystroke.iconset
+scratch=$(mktemp -d)
+trap 'rm -rf "$scratch"' EXIT
+iconset=$scratch/Keystroke.iconset
 mkdir -p "$iconset"
 swift "$root/mac/icon.swift" "$root/public/favicon.svg" "$iconset"
 iconutil -c icns "$iconset" -o "$out/Contents/Resources/Keystroke.icns"
