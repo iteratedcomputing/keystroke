@@ -518,6 +518,57 @@ test("reveal only opens drafts inside your folders", async (t) => {
   assert.deepEqual(revealed, [post]);
 });
 
+test("an idea reads with its body and research docs, and can be edited like a draft", async (t) => {
+  const ideasDir = tempDir("ideas");
+  mkdirSync(path.join(ideasDir, "research"));
+  const file = path.join(ideasDir, "vice-city.md");
+  writeFileSync(
+    file,
+    "---\nstage: outline\ncreated: 2026-11-15\n---\n\n# Vice City\n\nthesis\n",
+  );
+  writeFileSync(
+    path.join(ideasDir, "research", "vice-city.md"),
+    "# Vice City: research\n\n## Executive summary\n\nyes\n",
+  );
+  writeFileSync(
+    path.join(ideasDir, "research", "vice-city-extra.md"),
+    "# Extra\n",
+  );
+  writeFileSync(path.join(ideasDir, "research", "vice.md"), "# Not mine\n");
+  const app = createApp({ stateDir: tempDir("state"), ideasDir });
+  t.after(() => app.close());
+  const base = await listen(app);
+  const [listed] = await (await fetch(`${base}/api/ideas`)).json();
+  assert.equal(listed.research, true);
+  const idea = await (await fetch(`${base}/api/ideas/vice-city`)).json();
+  assert.equal(idea.title, "Vice City");
+  assert.equal(idea.stage, "outline");
+  assert.equal(idea.file, file);
+  assert.equal(idea.body, "\n# Vice City\n\nthesis\n");
+  assert.deepEqual(
+    idea.research.map((r) => [r.id, r.title]),
+    [
+      ["vice-city", "Vice City"],
+      ["vice-city-extra", "Extra"],
+    ],
+  );
+  assert.equal((await fetch(`${base}/api/ideas/nope`)).status, 404);
+  assert.equal((await fetch(`${base}/api/ideas/..%2Fx`)).status, 404);
+  const opened = await (
+    await fetch(`${base}/api/drafts/file?path=${encodeURIComponent(file)}`)
+  ).json();
+  assert.equal(opened.path, file);
+  const saved = await (
+    await postJson(base, "/api/save", {
+      title: "Vice City",
+      content: "edited",
+      files: { [ideasDir]: file },
+    })
+  ).json();
+  assert.equal(saved.file, file);
+  assert.equal(await readFile(file, "utf8"), "edited");
+});
+
 test("ideas are markdown files that can be added, listed, and archived", async (t) => {
   const ideasDir = tempDir("ideas");
   writeFileSync(

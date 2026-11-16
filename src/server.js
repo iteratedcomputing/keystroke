@@ -168,6 +168,8 @@ export function createApp({
     };
   }
 
+  const writable = (destinations) => [...destinations, { path: ideasDir }];
+
   const markedDir = path.join(__dirname, "..", "node_modules", "marked", "lib");
 
   return http.createServer(async (req, res) => {
@@ -325,6 +327,12 @@ export function createApp({
       return;
     }
 
+    if (req.method === "GET" && urlPath.startsWith("/api/ideas/")) {
+      const idea = await ideas.read(urlPath.slice("/api/ideas/".length));
+      sendJson(res, idea ? 200 : 404, idea ?? { error: "not found" });
+      return;
+    }
+
     if (req.method === "DELETE" && urlPath.startsWith("/api/ideas/")) {
       const removed = await ideas.archive(urlPath.slice("/api/ideas/".length));
       sendJson(res, removed ? 200 : 404, removed ? {} : { error: "not found" });
@@ -341,7 +349,7 @@ export function createApp({
         new URL(req.url, "http://localhost").searchParams.get("path") || "";
       const content = await readDraftFile(
         file,
-        (await store.config()).destinations,
+        writable((await store.config()).destinations),
       );
       if (content === null) {
         sendJson(res, 404, { error: "not a draft in your folders" });
@@ -411,10 +419,11 @@ export function createApp({
       }
       const config = await store.config();
       const targets = config.destinations.filter((d) => d.enabled);
-      const open = openFiles(body, config.destinations);
+      const editable = writable(config.destinations);
+      const open = openFiles(body, editable);
       const writes = open.length
         ? open.map((file) => ({
-            dir: config.destinations.find((d) => insideDir(file, d.path)).path,
+            dir: editable.find((d) => insideDir(file, d.path)).path,
             file,
           }))
         : targets.map(({ path: dir }) => ({ dir }));
