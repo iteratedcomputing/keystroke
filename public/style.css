@@ -1433,7 +1433,7 @@ button.subtle.danger:hover {
 
 .ask-button {
   position: fixed;
-  z-index: 20;
+  z-index: 30;
   display: flex;
   align-items: center;
   gap: 8px;

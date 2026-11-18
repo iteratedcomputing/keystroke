@@ -245,6 +245,7 @@ export function askSelection() {
 }
 
 function showAsk(x, y) {
+  hidePopover();
   const button = $("ask-button");
   button.hidden = false;
   const width = button.offsetWidth;
@@ -362,6 +363,7 @@ function onMouseMove(event) {
   if (frame) return;
   frame = requestAnimationFrame(() => {
     frame = 0;
+    if (!$("ask-button").hidden) return;
     const hit = hitTest(clientX, clientY);
     if (hit) showPopover(hit.note, hit.rect);
     else if (popoverId) scheduleHide();
