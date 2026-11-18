@@ -303,13 +303,27 @@ function fillPopover(note) {
   popover.append(open);
 }
 
+function clearOfSuggestions(left, top, width, height) {
+  let next = top;
+  for (const node of ctx.editor.dom.querySelectorAll(".suggest")) {
+    for (const box of node.getClientRects()) {
+      const overlaps =
+        box.left < left + width &&
+        box.right > left &&
+        box.top < next + height &&
+        box.bottom > next;
+      if (overlaps) next = Math.max(next, box.bottom + 8);
+    }
+  }
+  return next;
+}
+
 function showPopover(note, rect) {
   clearTimeout(hideTimer);
   const popover = $("popover");
-  if (popoverId !== note.id) {
-    popoverId = note.id;
-    fillPopover(note);
-  }
+  if (popoverId === note.id && !popover.hidden) return;
+  popoverId = note.id;
+  fillPopover(note);
   popover.hidden = false;
   const width = popover.offsetWidth;
   const height = popover.offsetHeight;
@@ -317,7 +331,7 @@ function showPopover(note, rect) {
     12,
     Math.min(rect.left, window.innerWidth - width - 12),
   );
-  const below = rect.bottom + 8;
+  const below = clearOfSuggestions(left, rect.bottom + 8, width, height);
   const top =
     below + height > window.innerHeight - 12
       ? Math.max(12, rect.top - height - 8)
@@ -341,6 +355,10 @@ function scheduleHide() {
 
 function onMouseMove(event) {
   const { clientX, clientY } = event;
+  if (event.target.closest?.(".suggest")) {
+    if (popoverId) scheduleHide();
+    return;
+  }
   if (frame) return;
   frame = requestAnimationFrame(() => {
     frame = 0;
