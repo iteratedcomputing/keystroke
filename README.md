@@ -33,7 +33,9 @@ gitignored. env overrides: `KEYSTROKE_HOOK`, `KEYSTROKE_DRAFTS_DIR`,
 4. `substack` (cmd+shift+c) copies the draft as rich text to paste into
    substack's editor. a leading `# heading` becomes the title and an italic
    line or `## heading` under it the subtitle; both are left out of the body
-   and have their own copy buttons
+   and have their own copy buttons. `write seo description` asks the seo
+   model (claude haiku by default) for a search and link-preview description
+   of 160 characters or fewer and copies it
 5. `timer` picks a duration (10, 15, 30, 45, or 60 minutes) and starts the
    clock on whatever you have so far. at zero, keystroke writes the post to a
    markdown file and runs your hook with it
