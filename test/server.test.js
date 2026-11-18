@@ -887,3 +887,38 @@ test("published posts are digested in the background when a key is set", async (
     .map((c) => JSON.parse(c.init.body).model);
   assert.deepEqual(models, ["cheap/model", "cheap/model"]);
 });
+
+test("seo description is written by the seo task model", async (t) => {
+  const { impl, calls } = fakeFetch(async () =>
+    Response.json({
+      choices: [{ message: { content: '"Why I build my own agents."' } }],
+    }),
+  );
+  const app = createApp({
+    stateDir: tempDir("state"),
+    fetchImpl: impl,
+    env: { OPENROUTER_API_KEY: "test-key" },
+  });
+  t.after(() => app.close());
+  const base = await listen(app);
+  const empty = await postJson(base, "/api/seo", { body: " " });
+  assert.equal(empty.status, 400);
+  const response = await postJson(base, "/api/seo", {
+    title: "Not yet",
+    body: "A sidewalk panel was sinking.",
+  });
+  assert.equal(response.status, 200);
+  const result = await response.json();
+  assert.equal(result.description, "Why I build my own agents.");
+  const sent = JSON.parse(calls.at(-1).init.body);
+  assert.equal(sent.model, "anthropic/claude-haiku-5.5");
+  assert.match(sent.messages[1].content, /Title: Not yet/);
+});
+
+test("seo description needs an openrouter key", async (t) => {
+  const app = createApp({ stateDir: tempDir("state"), env: {} });
+  t.after(() => app.close());
+  const base = await listen(app);
+  const response = await postJson(base, "/api/seo", { body: "words" });
+  assert.equal(response.status, 503);
+});

@@ -9,6 +9,7 @@ const TASKS = {
   proofread: "proofread",
   digest: "post digests",
   voice: "voice profile",
+  seo: "seo description",
   chat: "chat",
 };
 
