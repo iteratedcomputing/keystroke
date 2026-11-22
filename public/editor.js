@@ -42,7 +42,34 @@ function normalizeKey(key) {
   return [...parts.sort(), name].join("-");
 }
 
-const UNWANTED_KEYS = ["Shift-Alt-ArrowUp", "Shift-Alt-ArrowDown"];
+const UNWANTED_KEYS = [
+  "Alt-ArrowUp",
+  "Alt-ArrowDown",
+  "Shift-Alt-ArrowUp",
+  "Shift-Alt-ArrowDown",
+];
+
+const JUMP_LINES = 10;
+
+function jump(forward) {
+  return (view) => {
+    view.dispatch({
+      selection: EditorSelection.create(
+        view.state.selection.ranges.map((range) => {
+          let next = EditorSelection.cursor(range.head, range.assoc);
+          for (let i = 0; i < JUMP_LINES; i++) {
+            next = view.moveVertically(next, forward);
+          }
+          return next;
+        }),
+        view.state.selection.mainIndex,
+      ),
+      scrollIntoView: true,
+      userEvent: "select",
+    });
+    return true;
+  };
+}
 
 const RESERVED = new Set(
   [...RESERVED_KEYS, ...UNWANTED_KEYS].map(normalizeKey),
@@ -179,6 +206,8 @@ export function createEditor(parent, { keys = [] } = {}) {
       keymap.of([
         ...keys,
         { key: "Tab", run: insertSpaces },
+        { key: "Alt-ArrowUp", run: jump(false) },
+        { key: "Alt-ArrowDown", run: jump(true) },
         ...historyKeymap,
         ...defaultKeymap.filter((b) => !reserved(b)),
       ]),
