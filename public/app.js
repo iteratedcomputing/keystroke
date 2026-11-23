@@ -665,6 +665,8 @@ window.keystroke = {
   findPrevious: () => writing() && step(-1),
   folderPicked,
   togglePreview: () => !$("screen-write").hidden && togglePreview(),
+  nextTab: () => writing() && !timed() && cycleTab(1),
+  previousTab: () => writing() && !timed() && cycleTab(-1),
   copyForSubstack,
   draftsDir: () => status?.draftsDir,
 };
@@ -761,6 +763,11 @@ document.addEventListener("keydown", (event) => {
     return;
   }
   if (timed()) return;
+  if (event.ctrlKey && !event.metaKey && event.key === "Tab") {
+    event.preventDefault();
+    cycleTab(event.shiftKey ? -1 : 1);
+    return;
+  }
   if (
     event.shiftKey &&
     (event.code === "BracketRight" || event.code === "BracketLeft")

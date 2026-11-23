@@ -259,6 +259,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate, WKNavigationDelegate, 
   @objc func savePost(_ sender: Any?) { call("save") }
   @objc func closeTab(_ sender: Any?) { call("closeTab") }
   @objc func togglePreview(_ sender: Any?) { call("togglePreview") }
+  @objc func nextTab(_ sender: Any?) { call("nextTab") }
+  @objc func previousTab(_ sender: Any?) { call("previousTab") }
   @objc func toggleLeft(_ sender: Any?) { call("toggleLeft") }
   @objc func toggleRight(_ sender: Any?) { call("toggleRight") }
   @objc func askSelection(_ sender: Any?) { call("askSelection") }
@@ -323,6 +325,11 @@ final class AppDelegate: NSObject, NSApplicationDelegate, WKNavigationDelegate, 
     viewMenu.addItem(withTitle: "Toggle Folders and Ideas", action: #selector(toggleLeft(_:)), keyEquivalent: "b")
     viewMenu.addItem(withTitle: "Toggle Feedback", action: #selector(toggleRight(_:)), keyEquivalent: "l")
     viewMenu.addItem(withTitle: "Ask About Selection", action: #selector(askSelection(_:)), keyEquivalent: "K")
+    viewMenu.addItem(.separator())
+    let next = viewMenu.addItem(withTitle: "Next Tab", action: #selector(nextTab(_:)), keyEquivalent: "\t")
+    next.keyEquivalentModifierMask = [.control]
+    let previous = viewMenu.addItem(withTitle: "Previous Tab", action: #selector(previousTab(_:)), keyEquivalent: "\t")
+    previous.keyEquivalentModifierMask = [.control, .shift]
     viewMenu.addItem(.separator())
     viewMenu.addItem(withTitle: "Reload", action: #selector(reload(_:)), keyEquivalent: "r")
     let fullScreen = viewMenu.addItem(withTitle: "Enter Full Screen", action: #selector(NSWindow.toggleFullScreen(_:)), keyEquivalent: "f")
