@@ -31,6 +31,7 @@ import { createSubstack, resolvePublishedDir } from "./substack.js";
 import { createDigests } from "./digest.js";
 import { createOpenRouter, validateChat } from "./openrouter.js";
 import { createStore, expandHome, resolveStateDir } from "./store.js";
+import { cleanSeo, seoMessages } from "./seo.js";
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const PUBLIC_DIR = path.join(__dirname, "..", "public");
@@ -262,6 +263,33 @@ export function createApp({
         controller.signal,
       );
       if (failure) sendJson(res, failure.status, { error: failure.error });
+      return;
+    }
+
+    if (req.method === "POST" && urlPath === "/api/seo") {
+      const body = await readJsonBody(req, res);
+      if (!body) return;
+      if (typeof body.body !== "string" || !body.body.trim()) {
+        sendJson(res, 400, { error: "write something first" });
+        return;
+      }
+      if (!openrouter.configured) {
+        sendJson(res, 503, {
+          error: "set OPENROUTER_API_KEY in .env and restart keystroke",
+        });
+        return;
+      }
+      const model = (await store.config()).taskModels.seo;
+      try {
+        const text = await openrouter.complete({
+          model,
+          task: "seo",
+          messages: seoMessages(body),
+        });
+        sendJson(res, 200, { description: cleanSeo(text), model });
+      } catch (error) {
+        sendJson(res, 502, { error: error.message });
+      }
       return;
     }
 

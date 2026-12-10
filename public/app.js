@@ -555,7 +555,47 @@ function substackDraft() {
     title: session.title,
     content: editor.value,
   });
-  return { ...parts, html: substackHtml(marked.parse(parts.body)) };
+  return {
+    ...parts,
+    seo: session.seo || "",
+    html: substackHtml(marked.parse(parts.body)),
+  };
+}
+
+function showCopyButtons(draft) {
+  for (const button of $("copy-menu").querySelectorAll("[data-copy]")) {
+    const part = button.dataset.copy;
+    button.hidden = part !== "body" && !draft[part];
+    button.title = part === "body" ? "" : draft[part];
+  }
+  $("write-seo").textContent = draft.seo
+    ? "rewrite seo description"
+    : "write seo description";
+}
+
+async function writeSeo() {
+  const draft = substackDraft();
+  const note = $("copy-note");
+  const button = $("write-seo");
+  button.disabled = true;
+  note.textContent = "writing an seo description…";
+  try {
+    const { description } = await api.post("/api/seo", {
+      title: draft.title,
+      subtitle: draft.subtitle,
+      body: draft.body,
+    });
+    session.seo = description;
+    saveSession();
+    showCopyButtons(substackDraft());
+    note.textContent = description;
+    button.disabled = false;
+    await copyPart("seo");
+  } catch (error) {
+    note.textContent = `couldn't write one: ${error.message}`;
+  } finally {
+    button.disabled = false;
+  }
 }
 
 async function copyPart(part) {
@@ -568,7 +608,10 @@ async function copyPart(part) {
       note.textContent = `copied ${words} words as rich text. paste into the substack body.`;
     } else {
       await writeClipboard({ text: draft[part] });
-      note.textContent = `copied ${part}: ${draft[part]}`;
+      note.textContent =
+        part === "seo"
+          ? `copied seo description (${draft.seo.length} characters): ${draft.seo}`
+          : `copied ${part}: ${draft[part]}`;
     }
   } catch (error) {
     note.textContent = `copy failed: ${error.message}`;
@@ -582,12 +625,7 @@ function closeCopyMenu() {
 
 function copyForSubstack() {
   if (!writing()) return;
-  const draft = substackDraft();
-  for (const button of $("copy-menu").querySelectorAll("[data-copy]")) {
-    const part = button.dataset.copy;
-    button.hidden = part !== "body" && !draft[part];
-    button.title = part === "body" ? "" : draft[part];
-  }
+  showCopyButtons(substackDraft());
   $("copy-menu").hidden = false;
   $("copy-substack").classList.add("active");
   copyPart("body");
@@ -597,6 +635,10 @@ $("copy-substack").addEventListener("click", () =>
   $("copy-menu").hidden ? copyForSubstack() : closeCopyMenu(),
 );
 $("copy-menu").addEventListener("click", (event) => {
+  if (event.target.closest("#write-seo")) {
+    writeSeo();
+    return;
+  }
   const part = event.target.closest("[data-copy]")?.dataset.copy;
   if (part) copyPart(part);
 });

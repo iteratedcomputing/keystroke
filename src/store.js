@@ -11,6 +11,7 @@ export const DEFAULT_MODELS = [
 export const DEFAULT_TASK_MODELS = {
   proofread: "anthropic/claude-haiku-5.5",
   digest: "anthropic/claude-haiku-5.5",
+  seo: "anthropic/claude-haiku-5.5",
 };
 
 function taskModels(raw) {
