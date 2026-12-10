@@ -71,7 +71,9 @@ function renderCurrent() {
   const where = el("p", "draft-where");
   if (!files.length) {
     box.className = "current-draft unsaved";
-    const today = new Date().toISOString().slice(0, 10);
+    const now = new Date();
+    const pad = (n) => String(n).padStart(2, "0");
+    const today = `${now.getFullYear()}-${pad(now.getMonth() + 1)}-${pad(now.getDate())}`;
     const target = `${displayPath(current.destination)}/${today}-${slug(current.title)}.md`;
     where.append(
       el("span", "state", "not saved yet"),

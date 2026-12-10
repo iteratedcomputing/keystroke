@@ -60,6 +60,11 @@ export function hooksStatus(hookPaths) {
   return { configured: hooks.every((h) => h.configured), hooks };
 }
 
+export function today(now = new Date()) {
+  const pad = (n) => String(n).padStart(2, "0");
+  return `${now.getFullYear()}-${pad(now.getMonth() + 1)}-${pad(now.getDate())}`;
+}
+
 export function slugify(title) {
   const slug = (title || "")
     .toLowerCase()
@@ -70,7 +75,7 @@ export function slugify(title) {
 
 export async function writeDraft({ title, content }) {
   const dir = await mkdtemp(path.join(tmpdir(), "keystroke-"));
-  const date = new Date().toISOString().slice(0, 10);
+  const date = today();
   const filePath = path.join(dir, `${date}-${slugify(title)}.md`);
   await writeFile(filePath, content);
   return filePath;
