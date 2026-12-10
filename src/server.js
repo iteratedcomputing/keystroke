@@ -12,6 +12,7 @@ import {
   writeDraft,
 } from "./hook.js";
 import { resolveDraftsDir, saveDraft } from "./drafts.js";
+import { createIdeas, resolveIdeasDir } from "./ideas.js";
 import { createOpenRouter, validateChat } from "./openrouter.js";
 import { createStore, expandHome, resolveStateDir } from "./store.js";
 
@@ -99,10 +100,12 @@ export function createApp({
   env = process.env,
   draftsDir = resolveDraftsDir(env),
   stateDir = resolveStateDir(env),
+  ideasDir = resolveIdeasDir(env),
   fetchImpl = fetch,
 } = {}) {
   const resolvedPublicDir = path.resolve(publicDir);
   const store = createStore({ dir: stateDir, defaultDraftsDir: draftsDir });
+  const ideas = createIdeas({ dir: ideasDir });
   const openrouter = createOpenRouter({
     apiKey: env.OPENROUTER_API_KEY,
     fetchImpl,
@@ -192,26 +195,24 @@ export function createApp({
     }
 
     if (req.method === "GET" && urlPath === "/api/ideas") {
-      sendJson(res, 200, await store.ideas());
+      sendJson(res, 200, await ideas.list());
       return;
     }
 
     if (req.method === "POST" && urlPath === "/api/ideas") {
       const body = await readJsonBody(req, res);
       if (!body) return;
-      const text = typeof body.text === "string" ? body.text.trim() : "";
-      if (!text) {
-        sendJson(res, 400, { error: "text is required" });
+      const title = typeof body.title === "string" ? body.title.trim() : "";
+      if (!title) {
+        sendJson(res, 400, { error: "title is required" });
         return;
       }
-      sendJson(res, 201, await store.addIdea(text));
+      sendJson(res, 201, await ideas.add(title));
       return;
     }
 
     if (req.method === "DELETE" && urlPath.startsWith("/api/ideas/")) {
-      const removed = await store.removeIdea(
-        urlPath.slice("/api/ideas/".length),
-      );
+      const removed = await ideas.archive(urlPath.slice("/api/ideas/".length));
       sendJson(res, removed ? 200 : 404, removed ? {} : { error: "not found" });
       return;
     }

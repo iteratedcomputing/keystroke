@@ -471,7 +471,7 @@ async function init() {
       },
       onWriteIdea: (idea) => {
         if (timed()) return;
-        newPost(idea.text);
+        newPost(idea.title);
       },
     });
   } catch (error) {

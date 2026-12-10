@@ -22,7 +22,10 @@ zero your post ships through a hook you provide. no extensions.
 
 - **folders and ideas** (cmd+b, left): tick one or more folders and every
   save writes the draft to each of them. below that, jot ideas; `write it`
-  starts a new draft titled with the idea
+  starts a new draft titled with the idea. each idea is a markdown file in
+  `ideas/` (gitignored, `KEYSTROKE_IDEAS_DIR` to move it): the `# heading`
+  is its title, optional `stage:` and `created:` front matter sit above,
+  and anything below is your notes. `×` moves it to `ideas/archive/`
 - **feedback** (cmd+l, right): chat with any [openrouter](https://openrouter.ai)
   model about the whole draft. each tab is a model, so `send to all` runs the
   same prompt against several side by side. the default prompt asks for
@@ -33,7 +36,7 @@ zero your post ships through a hook you provide. no extensions.
 
 feedback needs an api key. copy `.env.example` to `.env` and set
 `OPENROUTER_API_KEY`, then restart. threads live with the current draft in
-the browser; folders, ideas, and your model tabs are kept in
+the browser; folders and your model tabs are kept in
 `~/Library/Application Support/keystroke` (`KEYSTROKE_STATE_DIR` to move it).
 
 the hook is only needed to publish or start a timer. a timer with nowhere to
