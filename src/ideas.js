@@ -9,7 +9,7 @@ import {
 } from "node:fs/promises";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
-import { slugify } from "./hook.js";
+import { slugify, today } from "./hook.js";
 
 const REPO_DIR = path.join(path.dirname(fileURLToPath(import.meta.url)), "..");
 const ID_PATTERN = /^[a-z0-9][a-z0-9-]*$/;
@@ -127,7 +127,7 @@ export function createIdeas({ dir }) {
       for (let n = 2; existsSync(path.join(dir, `${id}.md`)); n++) {
         id = `${base}-${n}`;
       }
-      const created = new Date().toISOString().slice(0, 10);
+      const created = today();
       await writeFile(
         path.join(dir, `${id}.md`),
         `---\nstage: new idea\ncreated: ${created}\n---\n\n# ${title}\n`,

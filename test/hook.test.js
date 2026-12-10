@@ -12,6 +12,7 @@ import {
   runHook,
   runHooks,
   slugify,
+  today,
   writeDraft,
 } from "../src/hook.js";
 
@@ -93,6 +94,11 @@ test("hookStatus reports non-executable hook", () => {
 test("hookStatus accepts an executable file", () => {
   const hookPath = makeHook("exit 0");
   assert.deepEqual(hookStatus(hookPath), { configured: true });
+});
+
+test("today uses the local calendar date", () => {
+  assert.equal(today(new Date(2026, 11, 9, 22, 20)), "2026-12-09");
+  assert.equal(today(new Date(2026, 0, 3, 0, 5)), "2026-01-03");
 });
 
 test("slugify normalizes titles", () => {

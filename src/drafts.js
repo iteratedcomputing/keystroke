@@ -11,7 +11,7 @@ import {
 } from "node:fs/promises";
 import { homedir } from "node:os";
 import path from "node:path";
-import { slugify } from "./hook.js";
+import { slugify, today } from "./hook.js";
 
 export function resolveDraftsDir(env = process.env) {
   return path.resolve(
@@ -20,7 +20,7 @@ export function resolveDraftsDir(env = process.env) {
 }
 
 function freshPath(dir, title) {
-  const base = `${new Date().toISOString().slice(0, 10)}-${slugify(title)}`;
+  const base = `${today()}-${slugify(title)}`;
   let candidate = path.join(dir, `${base}.md`);
   for (let n = 2; existsSync(candidate); n++) {
     candidate = path.join(dir, `${base}-${n}.md`);
