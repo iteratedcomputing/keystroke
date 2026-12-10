@@ -9,13 +9,32 @@ zero your post ships through a hook you provide. no extensions.
 ## how it works
 
 1. keystroke opens straight into a blank page with a live markdown preview
-2. `save` (cmd+s) writes the post to `~/Documents/keystroke` as
-   `YYYY-MM-DD-slug.md`; later saves update the same file. `new`
+2. `save` (cmd+s) writes the post to `~/Documents/keystroke` (or every
+   folder ticked in the left sidebar) as `YYYY-MM-DD-slug.md`; later saves
+   update the same file. `new`
    (cmd+shift+n) saves and starts a blank page
 3. `publish` runs your hook on the post right now
 4. `timer` picks a duration (10, 15, 30, 45, or 60 minutes) and starts the
    clock on whatever you have so far. at zero, keystroke writes the post to a
    markdown file and runs your hook with it
+
+## sidebars
+
+- **folders and ideas** (cmd+b, left): tick one or more folders and every
+  save writes the draft to each of them. below that, jot ideas; `write it`
+  starts a new draft titled with the idea
+- **feedback** (cmd+l, right): chat with any [openrouter](https://openrouter.ai)
+  model about the whole draft. each tab is a model, so `send to all` runs the
+  same prompt against several side by side. the default prompt asks for
+  structured feedback on clarity, structure, and turns of phrase
+- **passages**: select text and press cmd+k to ask about just that passage.
+  it gets its own thread under `passages`, stays highlighted in the editor as
+  you keep writing, and shows the latest reply when you hover it
+
+feedback needs an api key. copy `.env.example` to `.env` and set
+`OPENROUTER_API_KEY`, then restart. threads live with the current draft in
+the browser; folders, ideas, and your model tabs are kept in
+`~/Library/Application Support/keystroke` (`KEYSTROKE_STATE_DIR` to move it).
 
 the hook is only needed to publish or start a timer. a timer with nowhere to
 ship to is just a draft, so keystroke shows setup instructions instead.
@@ -83,7 +102,9 @@ make install-app  # builds and copies it to ~/Applications
 the app remembers this checkout's path and your node, so `./hook` and
 `hooks/local/` work the same as with `make dev`. rebuild after moving the
 repo or switching node versions. menu shortcuts: cmd+n new, cmd+s save,
-cmd+o show the drafts folder, cmd+p toggle preview. server output goes to
+cmd+o show the drafts folder, cmd+p toggle preview, cmd+b folders and
+ideas, cmd+l feedback, cmd+k ask about the selection. `choose folder…` in
+the left sidebar opens a native folder picker. server output goes to
 `~/Library/Logs/keystroke.log`.
 
 ## the hook
