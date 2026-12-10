@@ -43,6 +43,43 @@ export function createIdeas({ dir }) {
     return ID_PATTERN.test(id) ? path.join(dir, `${id}.md`) : null;
   }
 
+  function researchFile(id) {
+    return path.join(dir, "research", `${id}.md`);
+  }
+
+  async function research(id) {
+    let names;
+    try {
+      names = await readdir(path.join(dir, "research"));
+    } catch {
+      return [];
+    }
+    const mine = names
+      .filter(
+        (name) =>
+          name === `${id}.md` ||
+          (name.startsWith(`${id}-`) && name.endsWith(".md")),
+      )
+      .sort((a, b) =>
+        a === `${id}.md` ? -1 : b === `${id}.md` ? 1 : a.localeCompare(b),
+      );
+    return Promise.all(
+      mine.map(async (name) => {
+        const file = path.join(dir, "research", name);
+        const content = await readFile(file, "utf8");
+        const heading = content.match(/^#\s+(.+)$/m);
+        return {
+          id: name.slice(0, -3),
+          file,
+          title: heading
+            ? heading[1].replace(/:\s*research$/i, "").trim()
+            : name.slice(0, -3),
+          content,
+        };
+      }),
+    );
+  }
+
   async function list() {
     let names;
     try {
@@ -60,6 +97,7 @@ export function createIdeas({ dir }) {
             await readFile(file, "utf8"),
           );
           idea.created ||= (await stat(file)).mtime.toISOString();
+          idea.research = existsSync(researchFile(idea.id));
           return idea;
         }),
     );
@@ -71,6 +109,17 @@ export function createIdeas({ dir }) {
   return {
     dir,
     list,
+    async read(id) {
+      const file = fileFor(id);
+      if (!file || !existsSync(file)) return null;
+      const source = await readFile(file, "utf8");
+      return {
+        ...parseIdea(id, source),
+        file,
+        body: source.replace(/^---\n[\s\S]*?\n---\n?/, ""),
+        research: await research(id),
+      };
+    },
     async add(title) {
       await mkdir(dir, { recursive: true });
       const base = slugify(title);
