@@ -1,5 +1,9 @@
 # Releases
 
+## 2026.12.10
+
+- edit suggestions inline before accepting; placeholder sites in examples
+
 ## 2026.12.09.2
 
 - research beside draft: half-width docked research that remembers its tab
