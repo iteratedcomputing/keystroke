@@ -51,7 +51,8 @@ gitignored. env overrides: `KEYSTROKE_HOOK`, `KEYSTROKE_DRAFTS_DIR`,
   save), or delete (moves it to the trash, `KEYSTROKE_TRASH_DIR` to change)
 - **tabs**: each open post is a tab above the title with its own feedback
   threads, passages, and proofread list. the bar shows once two are open;
-  `new` opens another, cmd+shift+] and cmd+shift+[ cycle, cmd+w closes the
+  `new` opens another, ctrl+tab and ctrl+shift+tab (or cmd+shift+] and
+  cmd+shift+[) cycle, cmd+w closes the
   current tab in the mac app (cmd+shift+w closes the window), and closing a tab
   with unsaved edits (●) saves it first. tabs stick around between launches
 - **folders and ideas** (cmd+b, left): tick one or more folders and every
