@@ -41,6 +41,21 @@ export async function saveDraft({ dir, title, content, file }) {
   return target;
 }
 
+export async function createDraft({ dirs, title }) {
+  const name = typeof title === "string" ? title.trim() : "";
+  if (!name) return { status: 400, error: "give the new post a title" };
+  if (!dirs.length) {
+    return { status: 400, error: "tick a folder to save posts into" };
+  }
+  const files = {};
+  for (const dir of dirs) {
+    await mkdir(dir, { recursive: true });
+    files[dir] = freshPath(dir, name);
+    await writeFile(files[dir], "", { flag: "wx" });
+  }
+  return { title: name, files };
+}
+
 const MAX_DEPTH = 3;
 const MAX_FILES = 500;
 

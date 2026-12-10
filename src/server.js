@@ -12,6 +12,7 @@ import {
   writeDraft,
 } from "./hook.js";
 import {
+  createDraft,
   draftTitle,
   existingDraft,
   insideDir,
@@ -388,6 +389,19 @@ export function createApp({
         title: draftTitle(path.basename(file), content),
         content,
       });
+      return;
+    }
+
+    if (req.method === "POST" && urlPath === "/api/drafts/new") {
+      const body = await readJsonBody(req, res);
+      if (!body) return;
+      const result = await createDraft({
+        title: body.title,
+        dirs: (await store.config()).destinations
+          .filter((d) => d.enabled)
+          .map((d) => d.path),
+      });
+      sendJson(res, result.status || 200, result);
       return;
     }
 
