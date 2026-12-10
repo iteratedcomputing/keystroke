@@ -5,6 +5,7 @@ import {
   editsAsDiff,
   locateEdits,
   parseEdits,
+  parsePunchList,
 } from "../public/edits.js";
 
 const reply = `Tighten this line.
@@ -57,4 +58,20 @@ test("resolved edits are skipped", () => {
     locateEdits("a cat", [edit], { [editKey(edit)]: "rejected" }),
     [],
   );
+});
+
+test("a punch list keeps each fix's kind and skips no-ops", () => {
+  const items =
+    parsePunchList(`- **Spelling**: <edit><old>definately</old><new>definitely</new></edit>
+- **word choice:** <edit><old>very big</old><new>huge</new></edit>
+- **repeat**: <edit><old>the the</old><new>the</new></edit>
+- **grammar**: <edit><old>same</old><new>same</new></edit>
+<edit><old>teh</old><new>the</new></edit>`);
+  assert.deepEqual(items, [
+    { kind: "spelling", before: "definately", after: "definitely" },
+    { kind: "word choice", before: "very big", after: "huge" },
+    { kind: "repeat", before: "the the", after: "the" },
+    { kind: "fix", before: "teh", after: "the" },
+  ]);
+  assert.deepEqual(parsePunchList("nothing to fix"), []);
 });

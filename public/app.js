@@ -23,6 +23,11 @@ import { createEditor } from "./editor.js";
 import { initSuggestions, renderSuggestions } from "./suggestions.js";
 import { onThreadDone, onThreadsChanged } from "./threads.js";
 import { initUsage, refreshUsage } from "./usage.js";
+import {
+  initPunchList,
+  render as renderProof,
+  sessionChanged as proofSessionChanged,
+} from "./punchlist.js";
 import { initPublished } from "./published.js";
 import { substackHtml, substackParts } from "./copy.js";
 import { initVoice, listening, spaceStartsVoice, startVoice } from "./voice.js";
@@ -144,6 +149,7 @@ function resetSession() {
   saveSession();
   chatSessionChanged();
   passagesSessionChanged();
+  proofSessionChanged();
   renderSuggestions();
 }
 
@@ -659,8 +665,21 @@ async function init() {
     ui: uiState,
     setUi: saveUi,
     renderDraft: renderChat,
+    onMode: renderProof,
   });
-  initSuggestions({ editor, session: () => session, persist: saveSession });
+  initSuggestions({
+    editor,
+    session: () => session,
+    persist: saveSession,
+    onRender: renderProof,
+  });
+  initPunchList({
+    session: () => session,
+    persist: saveSession,
+    draft: () => ({ title: session.title, content: session.content }),
+    config: () => config,
+    setConfig: (next) => (config = next),
+  });
   initPublished(status, renderChat);
   initVoice({ openRight: () => toggleRight(true) });
   onThreadsChanged(renderSuggestions);

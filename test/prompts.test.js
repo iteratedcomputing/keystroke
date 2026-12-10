@@ -1,6 +1,11 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { SYSTEM_PROMPT, systemPrompt } from "../public/prompts.js";
+import {
+  PROOF_PROMPT,
+  SYSTEM_PROMPT,
+  proofMessage,
+  systemPrompt,
+} from "../public/prompts.js";
 
 test("the system prompt is unchanged without published posts", () => {
   assert.equal(systemPrompt(), SYSTEM_PROMPT);
@@ -38,4 +43,12 @@ test("published posts are attached as digests with sources and a voice", () => {
   );
   assert.match(prompt, /p\/pending">\nA subtitle\n<\/published>/);
   assert.doesNotMatch(prompt, /not be sent|not sent/);
+});
+
+test("proofreading sends the draft with a punch-list format", () => {
+  const message = proofMessage({ title: "Pigeons", content: "teh pigeon" });
+  assert.ok(message.startsWith(PROOF_PROMPT));
+  assert.match(message, /<draft title="Pigeons">\nteh pigeon\n<\/draft>$/);
+  assert.match(PROOF_PROMPT, /\*\*kind\*\*: <edit>/);
+  assert.match(PROOF_PROMPT, /blockquotes/);
 });

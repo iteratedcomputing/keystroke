@@ -214,6 +214,9 @@
           <button class="mode" data-mode="passages">
             passages <span class="count" id="passage-count"></span>
           </button>
+          <button class="mode" data-mode="proof">
+            proofread <span class="count" id="proof-count"></span>
+          </button>
         </div>
         <div class="mode-body" id="mode-draft">
           <div class="tabs" id="model-tabs"></div>
@@ -316,6 +319,29 @@
               </div>
             </form>
           </div>
+        </div>
+        <div class="mode-body" id="mode-proof" hidden>
+          <div class="tab-head">
+            <input
+              id="proof-model"
+              type="text"
+              list="model-options"
+              placeholder="provider/model"
+              autocomplete="off"
+              spellcheck="false"
+              title="model for proofreading; a small fast one is plenty"
+            />
+            <button class="primary" id="proof-run">proofread</button>
+          </div>
+          <div class="proof-summary" id="proof-summary" hidden>
+            <span id="proof-tally"></span>
+            <button class="subtle" id="proof-accept-all" hidden>
+              accept all
+            </button>
+          </div>
+          <ul class="punch-list" id="punch-list"></ul>
+          <p class="empty" id="proof-empty" hidden></p>
+          <p class="error" id="proof-error" hidden></p>
         </div>
         <datalist id="model-options"></datalist>
       </aside>

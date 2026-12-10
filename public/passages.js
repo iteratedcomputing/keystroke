@@ -94,13 +94,15 @@ function scrollEditorTo(id) {
 
 function setMode(mode) {
   ctx.setUi({ mode });
-  $("mode-draft").hidden = mode !== "draft";
-  $("mode-passages").hidden = mode !== "passages";
+  for (const body of document.querySelectorAll("#sidebar-right .mode-body")) {
+    body.hidden = body.id !== `mode-${mode}`;
+  }
   for (const button of document.querySelectorAll("#modes .mode")) {
     button.classList.toggle("active", button.dataset.mode === mode);
   }
   renderSidebar();
   ctx.renderDraft();
+  ctx.onMode?.(mode);
 }
 
 function openNote(id) {
@@ -379,7 +381,8 @@ export function sessionChanged() {
 
 export function opened() {
   if (!ctx) return;
-  setMode(ctx.ui().mode === "passages" ? "passages" : "draft");
+  const mode = ctx.ui().mode;
+  setMode(["passages", "proof"].includes(mode) ? mode : "draft");
 }
 
 export function initPassages(options) {

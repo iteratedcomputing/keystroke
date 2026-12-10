@@ -1812,3 +1812,159 @@ kbd {
   color: var(--accent);
   text-align: right;
 }
+
+#mode-proof {
+  background: var(--bg);
+  margin-top: 10px;
+  border-top: 1px solid var(--border);
+}
+
+#mode-proof .tab-head {
+  padding: 12px;
+}
+
+.proof-summary {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 0 14px 10px;
+  font-size: 12px;
+  color: var(--dim);
+}
+
+.proof-summary button {
+  margin-left: auto;
+  font-size: 12px;
+}
+
+#mode-proof .empty,
+#mode-proof .error {
+  margin: 4px 14px;
+}
+
+.punch-list {
+  flex: 1;
+  list-style: none;
+  margin: 0;
+  padding: 0 8px 16px;
+  overflow-y: auto;
+}
+
+.punch {
+  display: grid;
+  grid-template-columns: 92px 1fr auto;
+  align-items: start;
+  gap: 10px;
+  padding: 9px 8px;
+  border-radius: 8px;
+  transition:
+    background 0.15s,
+    opacity 0.2s;
+}
+
+.punch:hover {
+  background: var(--raised);
+}
+
+.punch .kind {
+  justify-self: start;
+  margin-top: 1px;
+  padding: 1px 7px;
+  border-radius: 999px;
+  font-family: var(--mono);
+  font-size: 10px;
+  white-space: nowrap;
+  color: var(--dim);
+  background: var(--raised);
+  border: 1px solid var(--border);
+}
+
+.punch .kind-spelling {
+  color: #f0a39a;
+  border-color: rgba(226, 93, 79, 0.35);
+}
+
+.punch .kind-grammar {
+  color: #9cc3f5;
+  border-color: rgba(86, 146, 226, 0.35);
+}
+
+.punch .kind-repeat {
+  color: var(--accent);
+  border-color: rgba(232, 179, 65, 0.35);
+}
+
+.punch .kind-word-choice {
+  color: #c9a7f2;
+  border-color: rgba(160, 110, 226, 0.35);
+}
+
+.punch .change {
+  display: block;
+  min-width: 0;
+  padding: 0;
+  border: none;
+  background: none;
+  text-align: left;
+  font-family: var(--mono);
+  font-size: 12px;
+  line-height: 1.6;
+  color: var(--text);
+  cursor: pointer;
+}
+
+.punch .change:hover .del,
+.punch .change:hover .add {
+  filter: brightness(1.15);
+}
+
+.punch .del {
+  color: #f0a39a;
+  background: rgba(226, 93, 79, 0.16);
+  text-decoration: line-through;
+  text-decoration-color: rgba(226, 93, 79, 0.7);
+  border-radius: 2px;
+}
+
+.punch .arrow {
+  margin: 0 6px;
+  color: var(--faint);
+}
+
+.punch .add {
+  color: #a9e2b4;
+  background: rgba(86, 196, 112, 0.16);
+  border-radius: 2px;
+}
+
+.punch .actions {
+  display: inline-flex;
+  gap: 3px;
+}
+
+.punch .outcome {
+  font-size: 11px;
+  color: var(--faint);
+}
+
+.punch.accepted,
+.punch.rejected,
+.punch.missing {
+  opacity: 0.5;
+}
+
+.punch.accepted .del {
+  text-decoration: none;
+  background: none;
+  color: var(--dim);
+}
+
+.punch.accepted .del,
+.punch.accepted .arrow {
+  display: none;
+}
+
+.punch.rejected .add {
+  background: none;
+  color: var(--dim);
+}
