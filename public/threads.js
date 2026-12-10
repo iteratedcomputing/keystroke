@@ -1,10 +1,25 @@
 import { streamChat } from "./api.js";
 import { editsAsDiff } from "./edits.js";
 import { renderMarkdown } from "./markdown.js";
+import { replyStatus, replySummary } from "./progress.js";
 import { systemPrompt } from "./prompts.js";
 import { publishedPosts, publishedProfile } from "./published.js";
 
 const running = new Map();
+const statusNodes = new Map();
+const openThinking = new WeakSet();
+let ticker = 0;
+
+function tick() {
+  for (const [node, message] of statusNodes) {
+    if (!node.isConnected || !message.pending) statusNodes.delete(node);
+    else node.textContent = replyStatus(message);
+  }
+  if (!running.size) {
+    clearInterval(ticker);
+    ticker = 0;
+  }
+}
 
 const listeners = new Set();
 
@@ -51,6 +66,7 @@ export function recoverThread(thread) {
   for (const message of thread.messages) {
     if (!message.pending) continue;
     message.pending = false;
+    delete message.thinking;
     if (!message.content) message.error = "interrupted";
   }
 }
@@ -96,13 +112,24 @@ export async function runThread(thread, prompt, options) {
     content: "",
     pending: true,
     model: thread.model,
+    startedAt: Date.now(),
+    thinking: "",
   };
   thread.messages.push(reply);
   const controller = new AbortController();
   running.set(thread.id, controller);
+  if (!ticker) ticker = setInterval(tick, 1000);
   persist();
   onUpdate();
   let frame = 0;
+  const schedule = () => {
+    if (!frame) {
+      frame = requestAnimationFrame(() => {
+        frame = 0;
+        onUpdate();
+      });
+    }
+  };
   try {
     await streamChat({
       model: thread.model,
@@ -110,20 +137,35 @@ export async function runThread(thread, prompt, options) {
       task: options.task,
       signal: controller.signal,
       onText: (text) => {
-        reply.content += text;
-        if (!frame) {
-          frame = requestAnimationFrame(() => {
-            frame = 0;
-            onUpdate();
-          });
+        if (!reply.content && reply.thinking) {
+          reply.thoughtMs = Date.now() - reply.startedAt;
         }
+        reply.content += text;
+        schedule();
+      },
+      onReasoning: (text) => {
+        reply.thinking += text;
+        schedule();
+      },
+      onUsage: (usage) => {
+        reply.usage = {
+          input: usage.prompt_tokens ?? 0,
+          output: usage.completion_tokens ?? 0,
+          cost: usage.cost ?? null,
+        };
       },
     });
+    if (!reply.content)
+      reply.error = `${shortModel(thread.model)} finished without replying`;
   } catch (error) {
     if (error.name === "AbortError") reply.stopped = true;
     else reply.error = error.message;
   } finally {
     cancelAnimationFrame(frame);
+    reply.tookMs = Date.now() - reply.startedAt;
+    if (reply.thinking && !reply.thoughtMs) reply.thoughtMs = reply.tookMs;
+    delete reply.thinking;
+    delete reply.startedAt;
     reply.pending = false;
     running.delete(thread.id);
     persist();
@@ -149,6 +191,22 @@ function copyButton(text) {
   return button;
 }
 
+function progress(message) {
+  const status = el("div", "reply-status", replyStatus(message));
+  statusNodes.set(status, message);
+  if (!message.thinking || message.content) return [status];
+  const details = el("details", "thinking");
+  details.open = openThinking.has(message);
+  details.addEventListener("toggle", () => {
+    if (details.open) openThinking.add(message);
+    else openThinking.delete(message);
+  });
+  const text = el("div", "thinking-text", message.thinking);
+  details.append(el("summary", "", "show thinking"), text);
+  requestAnimationFrame(() => (text.scrollTop = text.scrollHeight));
+  return [status, details];
+}
+
 function renderMessage(message) {
   const node = el("div", `msg ${message.role}`);
   if (message.role === "user") {
@@ -162,6 +220,7 @@ function renderMessage(message) {
     meta.append(copyButton(message.content));
   }
   node.append(meta);
+  if (message.pending) node.append(...progress(message));
   const body = el("div", "md");
   body.innerHTML = renderMarkdown(editsAsDiff(message.content));
   for (const code of body.querySelectorAll("code.language-diff")) {
@@ -180,8 +239,10 @@ function renderMessage(message) {
       ),
     );
   }
-  if (message.pending) body.append(el("span", "cursor"));
+  if (message.pending && message.content) body.append(el("span", "cursor"));
   node.append(body);
+  const summary = message.pending ? "" : replySummary(message);
+  if (summary) node.append(el("div", "note summary", summary));
   if (message.stopped) node.append(el("div", "note", "stopped"));
   if (message.error) node.append(el("div", "error", message.error));
   return node;

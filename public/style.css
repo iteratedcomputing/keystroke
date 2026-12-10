@@ -931,6 +931,41 @@ button.tab:hover .tab-close {
   opacity: 1;
 }
 
+.msg .summary {
+  font-family: var(--mono);
+  font-size: 10.5px;
+}
+
+.reply-status {
+  font-family: var(--mono);
+  font-size: 11px;
+  color: var(--accent);
+  margin-bottom: 6px;
+  animation: pulse 1.6s ease-in-out infinite;
+}
+
+.thinking {
+  margin-bottom: 8px;
+  font-size: 11px;
+  color: var(--faint);
+}
+
+.thinking summary {
+  cursor: pointer;
+}
+
+.thinking-text {
+  color: var(--dim);
+  max-height: 160px;
+  overflow-y: auto;
+  margin-top: 6px;
+  padding: 8px 10px;
+  border-left: 2px solid var(--border);
+  white-space: pre-wrap;
+  font-size: 12px;
+  line-height: 1.5;
+}
+
 .md {
   font-size: 13.5px;
   line-height: 1.65;
