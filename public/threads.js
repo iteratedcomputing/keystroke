@@ -47,6 +47,7 @@ export function stopAll() {
 }
 
 export function recoverThread(thread) {
+  if (running.has(thread.id)) return;
   for (const message of thread.messages) {
     if (!message.pending) continue;
     message.pending = false;
