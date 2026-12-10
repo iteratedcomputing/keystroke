@@ -1,6 +1,24 @@
 import { marked } from "/vendor/marked.esm.js";
+import {
+  initChat,
+  opened as chatOpened,
+  render as renderChat,
+  saveUi,
+  sessionChanged as chatSessionChanged,
+  uiState,
+} from "./chat.js";
+import {
+  askSelection,
+  editorEdited,
+  initPassages,
+  opened as passagesOpened,
+  renderHighlights,
+  sessionChanged as passagesSessionChanged,
+} from "./passages.js";
+import { displayPath, folderPicked, initLeftSidebar } from "./sidebar-left.js";
 
 const SESSION_KEY = "keystroke.session";
+const LAYOUT_KEY = "keystroke.layout";
 const DURATIONS = [10, 15, 30, 45, 60];
 
 const $ = (id) => document.getElementById(id);
@@ -11,6 +29,52 @@ let session = null;
 let ticker = null;
 let submitting = false;
 let dirty = false;
+let layout = { left: false, right: false, ...loadJson(LAYOUT_KEY) };
+
+function loadJson(key) {
+  try {
+    return JSON.parse(localStorage.getItem(key)) ?? {};
+  } catch {
+    return {};
+  }
+}
+
+function saveLayout() {
+  try {
+    localStorage.setItem(LAYOUT_KEY, JSON.stringify(layout));
+  } catch {}
+}
+
+function writing() {
+  return !$("screen-write").hidden;
+}
+
+function applyLayout() {
+  const on = writing();
+  $("sidebar-left").hidden = !(on && layout.left);
+  $("toggle-left").hidden = !on;
+  $("toggle-left").classList.toggle("active", layout.left);
+  const rightWasHidden = $("sidebar-right").hidden;
+  $("sidebar-right").hidden = !(on && layout.right);
+  $("toggle-right").hidden = !on;
+  $("toggle-right").classList.toggle("active", layout.right);
+  if (rightWasHidden && !$("sidebar-right").hidden) {
+    passagesOpened();
+    chatOpened();
+  }
+}
+
+function toggleRight(force) {
+  layout.right = force ?? !layout.right;
+  saveLayout();
+  applyLayout();
+}
+
+function toggleLeft() {
+  layout.left = !layout.left;
+  saveLayout();
+  applyLayout();
+}
 
 function timed() {
   return Boolean(session?.deadline);
@@ -28,6 +92,7 @@ function show(name) {
     $(id).hidden = !(writing && !timed());
   }
   $("publish").hidden = !(writing && !timed() && status?.hook.configured);
+  applyLayout();
 }
 
 function blankSession() {
@@ -36,7 +101,7 @@ function blankSession() {
     durationMinutes: null,
     title: "",
     content: "",
-    file: null,
+    files: {},
   };
 }
 
@@ -56,6 +121,8 @@ function resetSession() {
   session = blankSession();
   dirty = false;
   saveSession();
+  chatSessionChanged();
+  passagesSessionChanged();
 }
 
 async function fetchStatus() {
@@ -110,6 +177,7 @@ function renderWrite() {
   updateWordCount();
   updatePreview();
   updateSaveStatus();
+  renderHighlights();
   show("write");
   $("editor").focus();
   if (timed()) {
@@ -144,10 +212,12 @@ function updatePreview() {
 }
 
 function updateSaveStatus() {
-  const file = session.file;
-  $("save-status").textContent = file
-    ? `${dirty ? "edited since save" : "saved"} · ${file}`
-    : "";
+  const files = Object.values(session.files);
+  const state = dirty ? "edited since save" : "saved";
+  const where =
+    files.length === 1 ? displayPath(files[0]) : `${files.length} folders`;
+  $("save-status").textContent = files.length ? `${state} · ${where}` : "";
+  $("save-status").title = files.map(displayPath).join("\n");
 }
 
 async function save() {
@@ -159,12 +229,12 @@ async function save() {
       body: JSON.stringify({
         title: session.title,
         content: session.content,
-        file: session.file,
+        files: session.files,
       }),
     });
     const body = await res.json();
     if (!res.ok) throw new Error(body.error);
-    session.file = body.file;
+    session.files = body.files;
     dirty = false;
     saveSession();
     updateSaveStatus();
@@ -175,9 +245,11 @@ async function save() {
   }
 }
 
-async function newPost() {
+async function newPost(title = "") {
   if (!(await save())) return;
   resetSession();
+  session.title = title;
+  saveSession();
   renderWrite();
 }
 
@@ -282,6 +354,10 @@ $("preview-toggle").addEventListener("click", togglePreview);
 window.keystroke = {
   save: () => !$("screen-write").hidden && !timed() && save(),
   newPost: () => !$("screen-write").hidden && !timed() && newPost(),
+  toggleLeft: () => writing() && toggleLeft(),
+  toggleRight: () => writing() && toggleRight(),
+  askSelection: () => writing() && askSelection(),
+  folderPicked,
   togglePreview: () => !$("screen-write").hidden && togglePreview(),
   draftsDir: () => status?.draftsDir,
 };
@@ -289,7 +365,9 @@ window.keystroke = {
 $("ship-now").addEventListener("click", () => submit("manual"));
 $("publish").addEventListener("click", () => submit("manual"));
 $("save").addEventListener("click", save);
-$("new-post").addEventListener("click", newPost);
+$("new-post").addEventListener("click", () => newPost());
+$("toggle-left").addEventListener("click", toggleLeft);
+$("toggle-right").addEventListener("click", () => toggleRight());
 $("start-timer").addEventListener("click", requestTimer);
 $("select-back").addEventListener("click", renderWrite);
 $("setup-back").addEventListener("click", renderWrite);
@@ -304,13 +382,16 @@ $("recheck").addEventListener("click", async () => {
 });
 
 function edited() {
+  const before = session.content;
   session.title = $("title").value;
   session.content = $("editor").value;
+  editorEdited(before, session.content);
   dirty = true;
   saveSession();
   updateWordCount();
   updatePreview();
   updateSaveStatus();
+  renderChat();
 }
 
 $("title").addEventListener("input", edited);
@@ -329,8 +410,24 @@ $("editor").addEventListener("keydown", (event) => {
 
 document.addEventListener("keydown", (event) => {
   if (!event.metaKey && !event.ctrlKey) return;
-  if ($("screen-write").hidden || timed()) return;
+  if (!writing()) return;
   const key = event.key.toLowerCase();
+  if (key === "b" && !event.shiftKey) {
+    event.preventDefault();
+    toggleLeft();
+    return;
+  }
+  if (key === "k" && !event.shiftKey) {
+    event.preventDefault();
+    askSelection();
+    return;
+  }
+  if (key === "l" && !event.shiftKey) {
+    event.preventDefault();
+    toggleRight();
+    return;
+  }
+  if (timed()) return;
   if (key === "s") {
     event.preventDefault();
     save();
@@ -357,7 +454,49 @@ async function init() {
   }
   $("version").textContent = `v${status.version}`;
   session = { ...blankSession(), ...(loadSession() ?? {}) };
+  if (session.file && !Object.keys(session.files).length) {
+    session.files = {
+      [session.file.slice(0, session.file.lastIndexOf("/"))]: session.file,
+    };
+  }
+  delete session.file;
   renderWrite();
+  let config;
+  try {
+    config = await initLeftSidebar({
+      home: status.home,
+      onConfig: (next) => {
+        config = next;
+        updateSaveStatus();
+      },
+      onWriteIdea: (idea) => {
+        if (timed()) return;
+        newPost(idea.text);
+      },
+    });
+  } catch (error) {
+    console.error("sidebar", error);
+    return;
+  }
+  initChat({
+    session: () => session,
+    persist: saveSession,
+    draft: () => ({ title: session.title, content: session.content }),
+    config: () => config,
+    aiConfigured: status.ai.configured,
+  });
+  initPassages({
+    session: () => session,
+    persist: saveSession,
+    draft: () => ({ title: session.title, content: session.content }),
+    config: () => config,
+    openRight: () => toggleRight(true),
+    ui: uiState,
+    setUi: saveUi,
+    renderDraft: renderChat,
+  });
+  if (!$("sidebar-right").hidden) passagesOpened();
+  applyLayout();
 }
 
 init();
