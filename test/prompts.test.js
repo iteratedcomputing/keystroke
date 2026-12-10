@@ -15,17 +15,17 @@ test("published posts are attached as digests with sources and a voice", () => {
   const prompt = systemPrompt(
     [
       {
-        title: 'More "Is" Less',
+        title: 'Fewer "Better" Meetings',
         date: "2026-10-27",
-        url: "https://krmannix.substack.com/p/more-is-less",
+        url: "https://example.substack.com/p/fewer-meetings",
         content: "The whole essay, which should not be sent.",
-        digest: "**Thesis:** growth without headcount.",
+        digest: "**Thesis:** less talk, more work.",
         sources: [{ title: "AP", url: "https://apnews.com/x" }],
       },
       {
         title: "Pending",
         date: "2026-11-03",
-        url: "https://krmannix.substack.com/p/pending",
+        url: "https://example.substack.com/p/pending",
         content: "Also not sent.",
         subtitle: "A subtitle",
         digest: "",
@@ -39,7 +39,7 @@ test("published posts are attached as digests with sources and a voice", () => {
   assert.match(prompt, /<voice>\n- dry, direct\n<\/voice>/);
   assert.match(
     prompt,
-    /<published title="More 'Is' Less" date="2026-10-27" url="https:\/\/krmannix\.substack\.com\/p\/more-is-less">\n\*\*Thesis:\*\* growth without headcount\.\n\nSources cited:\n- \[AP\]\(https:\/\/apnews\.com\/x\)\n<\/published>/,
+    /<published title="Fewer 'Better' Meetings" date="2026-10-27" url="https:\/\/example\.substack\.com\/p\/fewer-meetings">\n\*\*Thesis:\*\* less talk, more work\.\n\nSources cited:\n- \[AP\]\(https:\/\/apnews\.com\/x\)\n<\/published>/,
   );
   assert.match(prompt, /p\/pending">\nA subtitle\n<\/published>/);
   assert.doesNotMatch(prompt, /not be sent|not sent/);
