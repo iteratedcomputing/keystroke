@@ -36,14 +36,15 @@ function render(message = "") {
   list.replaceChildren();
   for (const post of state.posts) {
     const item = el("li");
-    const link = el("a", "title", post.title);
-    link.href = post.url;
+    const link = el(post.url ? "a" : "span", "title", post.title);
+    if (post.url) link.href = post.url;
     link.target = "_blank";
     link.rel = "noopener";
     link.title = post.digest || "not summarized yet";
     const date = new Date(`${post.date}T12:00:00`);
     item.append(
       link,
+      el("span", `source ${post.source}`, post.source),
       el(
         "span",
         "when",
@@ -90,10 +91,13 @@ async function sync() {
 }
 
 export async function initPublished(status, changed) {
-  if (!status.substack?.configured) return;
+  const substack = status.substack?.configured;
+  if (!substack && !status.blog?.configured) return;
   onChange = changed;
   $("published-panel").hidden = false;
-  $("published-sync").title = `pull posts from ${status.substack.publication}`;
+  $("published-sync").title = substack
+    ? `pull posts from ${status.substack.publication} and reread your blog`
+    : "reread your blog posts";
   $("published-sync").addEventListener("click", sync);
   await refresh();
   sync();

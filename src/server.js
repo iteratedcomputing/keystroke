@@ -20,6 +20,7 @@ import {
 } from "./drafts.js";
 import { createIdeas, resolveIdeasDir } from "./ideas.js";
 import { createUsage } from "./usage.js";
+import { createBlog, mergeCorpus, resolveBlogDirs } from "./blog.js";
 import { createLinkPreviews, validPreviewUrl } from "./links.js";
 import { createSubstack, resolvePublishedDir } from "./substack.js";
 import { createDigests } from "./digest.js";
@@ -125,6 +126,10 @@ export function createApp({
     publication: env.KEYSTROKE_SUBSTACK,
     fetchImpl,
   });
+  const blog = createBlog({
+    dirs: resolveBlogDirs(env),
+    baseUrl: env.KEYSTROKE_BLOG_URL,
+  });
   const usage = createUsage({ file: path.join(stateDir, "usage.jsonl") });
   const openrouter = createOpenRouter({
     apiKey: env.OPENROUTER_API_KEY,
@@ -139,7 +144,7 @@ export function createApp({
   });
 
   async function published({ retry = false } = {}) {
-    const posts = await substack.list();
+    const posts = mergeCorpus(await substack.list(), await blog.list());
     const summary = await digests.attach(posts);
     if (summary.pending && openrouter.configured && (retry || !digests.error)) {
       digests.refresh(posts);
@@ -172,6 +177,7 @@ export function createApp({
           configured: substack.configured,
           publication: substack.publication,
         },
+        blog: { configured: blog.configured },
       });
       return;
     }
@@ -283,7 +289,7 @@ export function createApp({
 
     if (req.method === "POST" && urlPath === "/api/published/sync") {
       try {
-        await substack.sync();
+        if (substack.configured) await substack.sync();
         sendJson(res, 200, await published({ retry: true }));
       } catch (error) {
         sendJson(res, 502, { error: error.message });

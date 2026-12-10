@@ -52,6 +52,9 @@ gitignored. env overrides: `KEYSTROKE_HOOK`, `KEYSTROKE_DRAFTS_DIR`,
 - **published** (left): set `KEYSTROKE_SUBSTACK` (e.g. `krmannix.substack.com`)
   in `.env` and keystroke syncs your substack posts from its rss feed into
   `published/` (gitignored, one markdown file per post) each time it opens.
+  set `KEYSTROKE_BLOG_DIRS` (colon separated, e.g. a jekyll `_posts` folder)
+  and `KEYSTROKE_BLOG_URL` to add your blog: those posts are read in place,
+  tagged `blog`, and skipped when a substack post has the same title.
   in the background, a model turns each post into a short digest (thesis,
   summary, key claims, best lines, callbacks) and writes one voice profile
   across your recent posts, cached in `published/.digests/` and redone only

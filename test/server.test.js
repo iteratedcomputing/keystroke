@@ -638,6 +638,7 @@ test("published posts sync from the substack feed into markdown files", async (t
     posts: [
       {
         id: "2026-11-03-hello",
+        source: "substack",
         title: "Hello",
         subtitle: "",
         url: "https://a.substack.com/p/hello",
