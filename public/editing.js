@@ -66,10 +66,11 @@ export function findMatches(text, query) {
 
 export function applyEdit(editor, edit) {
   editor.focus();
-  editor.setSelectionRange(edit.start, edit.end);
-  if (!document.execCommand("insertText", false, edit.text)) {
-    editor.setRangeText(edit.text, edit.start, edit.end, "end");
-    editor.dispatchEvent(new Event("input"));
-  }
-  editor.setSelectionRange(edit.selectionStart, edit.selectionEnd);
+  editor.replace(
+    edit.start,
+    edit.end,
+    edit.text,
+    edit.selectionStart,
+    edit.selectionEnd,
+  );
 }

@@ -7,3 +7,4 @@ hooks/local/
 /build/
 .env
 ideas/
+/public/vendor/

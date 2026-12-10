@@ -16,7 +16,8 @@ import {
   sessionChanged as passagesSessionChanged,
 } from "./passages.js";
 import { displayPath, folderPicked, initLeftSidebar } from "./sidebar-left.js";
-import { applyEdit, linkEdit, wrapSelection } from "./editing.js";
+import { applyEdit, linkEdit } from "./editing.js";
+import { createEditor } from "./editor.js";
 import { closeFind, findEdited, initFind, openFind, step } from "./find.js";
 
 const SESSION_KEY = "keystroke.session";
@@ -24,6 +25,9 @@ const LAYOUT_KEY = "keystroke.layout";
 const DURATIONS = [10, 15, 30, 45, 60];
 
 const $ = (id) => document.getElementById(id);
+const editor = createEditor($("editor"), {
+  keys: [{ key: "Mod-k", run: () => (insertLink(), true) }],
+});
 const screens = ["setup", "select", "write", "done"];
 
 let status = null;
@@ -170,10 +174,10 @@ function startTimer(minutes) {
 function renderWrite() {
   clearInterval(ticker);
   $("title").value = session.title;
-  $("editor").value = session.content;
+  editor.value = session.content;
   $("title").disabled = false;
-  $("editor").disabled = false;
-  $("editor").placeholder = timed()
+  editor.disabled = false;
+  editor.placeholder = timed()
     ? "start typing. the clock is running."
     : "start typing.";
   updateWordCount();
@@ -182,7 +186,7 @@ function renderWrite() {
   renderHighlights();
   closeFind();
   show("write");
-  $("editor").focus();
+  editor.focus();
   if (timed()) {
     tick();
     ticker = setInterval(tick, 250);
@@ -204,13 +208,13 @@ function tick() {
 }
 
 function updateWordCount() {
-  const words = $("editor").value.trim().split(/\s+/).filter(Boolean).length;
+  const words = editor.value.trim().split(/\s+/).filter(Boolean).length;
   $("word-count").textContent = `${words} word${words === 1 ? "" : "s"}`;
 }
 
 function updatePreview() {
   if (!$("preview").hidden) {
-    $("preview").innerHTML = marked.parse($("editor").value);
+    $("preview").innerHTML = marked.parse(editor.value);
   }
 }
 
@@ -269,7 +273,7 @@ async function submit(reason) {
   submitting = true;
   clearInterval(ticker);
   $("title").disabled = true;
-  $("editor").disabled = true;
+  editor.disabled = true;
 
   const { title, content, durationMinutes } = session;
   if (!content.trim()) {
@@ -345,8 +349,7 @@ function renderDone({ ok, heading, message, output }) {
 }
 
 function insertLink() {
-  const editor = $("editor");
-  if (editor.disabled || document.activeElement !== editor) return;
+  if (editor.disabled || !editor.focused) return;
   const { selectionStart, selectionEnd, value } = editor;
   applyEdit(editor, linkEdit(value, selectionStart, selectionEnd));
 }
@@ -398,7 +401,7 @@ $("recheck").addEventListener("click", async () => {
 function edited() {
   const before = session.content;
   session.title = $("title").value;
-  session.content = $("editor").value;
+  session.content = editor.value;
   editorEdited(before, session.content);
   dirty = true;
   saveSession();
@@ -409,32 +412,13 @@ function edited() {
   renderChat();
 }
 
-initFind();
+initFind(editor);
 
 $("title").addEventListener("input", edited);
-$("editor").addEventListener("input", edited);
-
-$("editor").addEventListener("keydown", (event) => {
-  if (!event.metaKey && !event.ctrlKey && !event.altKey && !event.isComposing) {
-    const { selectionStart, selectionEnd, value } = event.target;
-    const wrap = wrapSelection(value, selectionStart, selectionEnd, event.key);
-    if (wrap) {
-      event.preventDefault();
-      applyEdit(event.target, wrap);
-      return;
-    }
-  }
-  if (event.key === "Tab") {
-    event.preventDefault();
-    const editor = event.target;
-    const { selectionStart, selectionEnd, value } = editor;
-    editor.value = `${value.slice(0, selectionStart)}  ${value.slice(selectionEnd)}`;
-    editor.selectionStart = editor.selectionEnd = selectionStart + 2;
-    editor.dispatchEvent(new Event("input"));
-  }
-});
+editor.onInput(edited);
 
 document.addEventListener("keydown", (event) => {
+  if (event.defaultPrevented) return;
   if (!event.metaKey && !event.ctrlKey) return;
   if (!writing()) return;
   const key = event.key.toLowerCase();
@@ -528,6 +512,7 @@ async function init() {
     aiConfigured: status.ai.configured,
   });
   initPassages({
+    editor,
     session: () => session,
     persist: saveSession,
     draft: () => ({ title: session.title, content: session.content }),

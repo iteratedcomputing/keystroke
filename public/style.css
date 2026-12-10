@@ -245,7 +245,7 @@ code {
 }
 
 #title::placeholder,
-#editor::placeholder {
+#editor .cm-placeholder {
   color: #4a4e57;
 }
 
@@ -260,16 +260,42 @@ code {
   grid-template-columns: 1fr 1fr;
 }
 
-#editor {
+#editor .cm-editor {
+  height: 100%;
   background: transparent;
-  border: none;
-  outline: none;
-  resize: none;
   color: var(--text);
 }
 
-#editor:disabled {
+#editor .cm-editor.cm-focused {
+  outline: none;
+}
+
+#editor .cm-editor.disabled {
   opacity: 0.5;
+}
+
+#editor .cm-scroller {
+  font-family: var(--mono);
+  font-size: 15px;
+  line-height: 1.8;
+}
+
+#editor .cm-content {
+  padding: 16px 32px 32px;
+  caret-color: var(--accent);
+}
+
+#editor .cm-line {
+  padding: 0;
+}
+
+#editor .cm-cursor {
+  border-left: 2px solid var(--accent);
+}
+
+#editor .cm-selectionBackground,
+#editor .cm-content ::selection {
+  background: rgba(232, 179, 65, 0.22);
 }
 
 .preview {
@@ -988,57 +1014,33 @@ button.tab:hover .tab-close {
 }
 
 .editor-wrap #editor {
-  position: relative;
-  z-index: 1;
   flex: 1;
   min-width: 0;
+  min-height: 0;
 }
 
-#editor,
-.backdrop {
-  font-family: var(--mono);
-  font-size: 15px;
-  line-height: 1.8;
-  letter-spacing: normal;
-  padding: 16px 32px 32px;
-  white-space: pre-wrap;
-  overflow-wrap: break-word;
-  tab-size: 2;
-}
-
-.backdrop {
-  position: absolute;
-  top: 0;
-  left: 0;
-  overflow: hidden;
-  color: transparent;
-  pointer-events: none;
-}
-
-.backdrop mark {
-  color: transparent;
+.passage-mark {
   background: rgba(232, 179, 65, 0.1);
   border-bottom: 2px solid rgba(232, 179, 65, 0.55);
   border-radius: 2px;
   transition: background 0.15s;
 }
 
-.backdrop mark.pending {
+.passage-mark.pending {
   background: rgba(232, 179, 65, 0.06);
   border-bottom: 2px dashed rgba(232, 179, 65, 0.45);
 }
 
-.backdrop mark.active {
+.passage-mark.active {
   background: rgba(232, 179, 65, 0.24);
 }
 
-.find-backdrop mark {
-  color: transparent;
+.find-match {
   background: rgba(139, 143, 152, 0.28);
   border-radius: 2px;
 }
 
-.find-backdrop mark.current {
+.find-match.current {
   background: rgba(232, 179, 65, 0.45);
   box-shadow: 0 0 0 1px var(--accent);
 }

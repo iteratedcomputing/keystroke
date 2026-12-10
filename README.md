@@ -6,6 +6,21 @@ a markdown editor with an optional deadline. open it and write. when you
 want pressure, start a timer: pick how long you have, and when the clock hits
 zero your post ships through a hook you provide. no extensions.
 
+## run
+
+needs node >= 20. run `npm install` once, then pick one:
+
+```sh
+make dev          # browser at http://localhost:7777
+make install-app  # mac app in ~/Applications (needs xcode command line tools)
+```
+
+rebuild the app after moving the repo or switching node versions; its logs
+go to `~/Library/Logs/keystroke.log`. publishing and timers need a hook:
+`cp hooks/wordcount.sh hook` and edit it. `./hook` and `hooks/local/` are
+gitignored. env overrides: `KEYSTROKE_HOOK`, `KEYSTROKE_DRAFTS_DIR`,
+`KEYSTROKE_IDEAS_DIR`, `KEYSTROKE_STATE_DIR`, `PORT`, `KEYSTROKE_OPEN=0`.
+
 ## how it works
 
 1. keystroke opens straight into a blank page with a live markdown preview
@@ -44,6 +59,9 @@ ship to is just a draft, so keystroke shows setup instructions instead.
 
 ## editing
 
+- the editor is [codemirror](https://codemirror.net): markdown is styled as
+  you type (headings, bold, links), lists continue on enter, and drafts stay
+  plain markdown on disk
 - cmd+p (or the `preview` button) toggles a rendered markdown preview beside
   the editor that updates as you type
 - select text and type a bracket, parenthesis, or quote to wrap the
@@ -62,66 +80,6 @@ ship to is just a draft, so keystroke shows setup instructions instead.
 ![split preview](docs/screenshots/preview.png)
 
 ![shipped](docs/screenshots/done.png)
-
-## install
-
-requires node >= 20.
-
-```sh
-git clone https://github.com/iteratedcomputing/keystroke.git
-cd keystroke
-npm install
-```
-
-## run
-
-just trying it out? start with the bundled word-count hook, which counts
-your words and publishes nothing:
-
-```sh
-make demo
-```
-
-for real use, create a hook (any executable works). start from the
-word-count example and overwrite it with your own publishing logic:
-
-```sh
-cp hooks/wordcount.sh hook
-chmod +x hook
-```
-
-then start the app:
-
-```sh
-make dev
-```
-
-it opens http://localhost:7777 in your browser automatically. set
-`KEYSTROKE_OPEN=0` to skip that.
-
-your hook stays yours: `./hook` and `hooks/local/` are gitignored, so
-personal hooks never end up in the repo. set `KEYSTROKE_HOOK` to use hooks
-anywhere else, `KEYSTROKE_DRAFTS_DIR` to save somewhere other than
-`~/Documents/keystroke`, and `PORT` to change the port.
-
-## mac app
-
-keystroke also runs as a desktop app with its own window and dock icon. it
-starts the same server in the background (on port 7778) and quits it when you
-quit the app. requires the xcode command line tools.
-
-```sh
-make app          # builds build/Keystroke.app
-make install-app  # builds and copies it to ~/Applications
-```
-
-the app remembers this checkout's path and your node, so `./hook` and
-`hooks/local/` work the same as with `make dev`. rebuild after moving the
-repo or switching node versions. menu shortcuts: cmd+n new, cmd+s save,
-cmd+o show the drafts folder, cmd+p toggle preview, cmd+b folders and
-ideas, cmd+l feedback, cmd+f find, cmd+k insert a link, cmd+shift+k ask about the selection. `choose folder…` in
-the left sidebar opens a native folder picker. server output goes to
-`~/Library/Logs/keystroke.log`.
 
 ## the hook
 
@@ -158,7 +116,7 @@ publish-to-blog example.
 ```sh
 make format   # prettier
 make test     # node --test
-make build    # no-op, nothing to compile
+make build    # bundle codemirror into public/vendor
 make dev      # run the server
 make demo     # run the server with the bundled word-count hook
 make app      # build the mac app
