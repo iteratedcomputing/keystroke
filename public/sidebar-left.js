@@ -110,6 +110,10 @@ function renderIdeas() {
       openMenu(event, [
         { label: "open", action: () => handlers.onOpenIdea?.(idea.id) },
         { label: "write it →", action: () => handlers.onWriteIdea?.(idea) },
+        {
+          label: "research beside draft",
+          action: () => handlers.onResearchBeside?.(idea.id),
+        },
         "-",
         {
           label: "archive",
