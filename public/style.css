@@ -2572,3 +2572,38 @@ main.viewing-idea > section:not(#idea-view) {
 .idea-research > .dim {
   color: var(--dim);
 }
+
+main.idea-docked {
+  flex-direction: row;
+}
+
+main.idea-docked > #idea-view {
+  flex: 0 0 clamp(320px, 40%, 620px);
+  border-left: 1px solid var(--border);
+  background: var(--surface);
+}
+
+main.idea-docked .idea-head {
+  padding: 18px 20px 10px;
+  gap: 12px;
+}
+
+main.idea-docked .idea-head h1 {
+  font-size: 18px;
+}
+
+main.idea-docked .idea-tabs {
+  padding: 0 20px;
+}
+
+main.idea-docked .idea-body {
+  padding: 16px 20px 32px;
+}
+
+main.idea-docked .idea-overview {
+  grid-template-columns: minmax(0, 1fr);
+}
+
+main.idea-docked .idea-card {
+  background: var(--bg);
+}

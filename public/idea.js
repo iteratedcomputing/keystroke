@@ -13,6 +13,15 @@ let tab = "overview";
 let doc = 0;
 let handlers = {};
 let seen = new Map();
+let docked = false;
+const DOCK_KEY = "keystroke.dockedIdea";
+
+function remember(id) {
+  try {
+    if (id) localStorage.setItem(DOCK_KEY, id);
+    else localStorage.removeItem(DOCK_KEY);
+  } catch {}
+}
 
 function anchorFor(text) {
   const base = slugify(text);
@@ -239,11 +248,20 @@ function header() {
   edit.addEventListener("click", () => handlers.onEdit?.(idea.file));
   const write = el("button", "ghost", "write it →");
   write.title = "start a new draft from this idea";
-  write.addEventListener("click", () => handlers.onWrite?.(idea));
+  write.addEventListener("click", () => {
+    const current = idea;
+    dock();
+    handlers.onWrite?.(current);
+  });
+  const side = el("button", "ghost", docked ? "expand" : "beside draft");
+  side.title = docked
+    ? "open the idea full width"
+    : "keep the idea open next to the editor";
+  side.addEventListener("click", () => (docked ? expand() : dock()));
   const close = el("button", "icon idea-close", "×");
-  close.title = "back to the editor (esc)";
-  close.addEventListener("click", closeIdea);
-  actions.append(edit, write, close);
+  close.title = docked ? "close the idea panel" : "back to the editor (esc)";
+  close.addEventListener("click", () => (docked ? undock() : closeIdea()));
+  actions.append(...(docked ? [side, close] : [edit, write, side, close]));
   head.append(titles, actions);
   return head;
 }
@@ -296,22 +314,69 @@ function follow(href) {
   }
 }
 
-export async function openIdea(id) {
+async function load(id) {
   try {
-    idea = await api.get(`/api/ideas/${encodeURIComponent(id)}`);
+    return await api.get(`/api/ideas/${encodeURIComponent(id)}`);
   } catch (error) {
     handlers.onError?.(`couldn't open idea: ${error.message}`);
-    return;
+    return null;
   }
+}
+
+export async function openIdea(id) {
+  const found = await load(id);
+  if (!found) return;
+  idea = found;
   tab = "overview";
   doc = 0;
-  document.querySelector("main").classList.add("viewing-idea");
+  if (docked) remember(idea.id);
+  else document.querySelector("main").classList.add("viewing-idea");
   $("idea-view").hidden = false;
   show("overview");
 }
 
+function dock() {
+  if (!idea) return;
+  docked = true;
+  remember(idea.id);
+  const main = document.querySelector("main");
+  main.classList.remove("viewing-idea");
+  main.classList.add("idea-docked");
+  $("idea-view").hidden = false;
+  show(tab);
+}
+
+function expand() {
+  docked = false;
+  remember(null);
+  const main = document.querySelector("main");
+  main.classList.remove("idea-docked");
+  main.classList.add("viewing-idea");
+  show(tab);
+}
+
+function undock() {
+  docked = false;
+  remember(null);
+  document.querySelector("main").classList.remove("idea-docked");
+  $("idea-view").hidden = true;
+  idea = null;
+}
+
+async function refresh() {
+  if (!docked || !idea) return;
+  const found = await load(idea.id);
+  if (!found || !docked) return;
+  const scroll = $("idea-view").querySelector(".idea-body")?.scrollTop ?? 0;
+  idea = found;
+  doc = Math.min(doc, Math.max(idea.research.length - 1, 0));
+  show(tab);
+  const body = $("idea-view").querySelector(".idea-body");
+  if (body) body.scrollTop = scroll;
+}
+
 export function ideaOpen() {
-  return !$("idea-view").hidden;
+  return !docked && !$("idea-view").hidden;
 }
 
 export function closeIdea() {
@@ -340,4 +405,16 @@ export function initIdea(options) {
     event.preventDefault();
     closeIdea();
   });
+  window.addEventListener("focus", refresh);
+  let saved = null;
+  try {
+    saved = localStorage.getItem(DOCK_KEY);
+  } catch {}
+  if (saved) {
+    docked = true;
+    openIdea(saved).then(() => {
+      if (!idea) undock();
+      else dock();
+    });
+  }
 }
