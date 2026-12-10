@@ -61,6 +61,11 @@ gitignored. env overrides: `KEYSTROKE_HOOK`, `KEYSTROKE_DRAFTS_DIR`,
   structured feedback on clarity, structure, and turns of phrase. concrete
   rewrites show up inline in the draft as a diff (old text struck in red, new
   text in green) with ✓ to apply and ✕ to dismiss, and as diffs in the chat
+- **dictation**: press space when you're not typing (or in an empty prompt
+  box, or the mic button) to speak into whichever prompt box is showing:
+  the open passage, otherwise the whole-draft chat. space or esc stops.
+  the mac app uses apple's speech recognition (on-device when supported);
+  browsers use their own, which in chrome sends audio to google
 - **passages**: select text and press cmd+shift+k to ask about just that passage.
   it gets its own thread under `passages`, stays highlighted in the editor as
   you keep writing, and shows the latest reply when you hover it

@@ -219,7 +219,20 @@
           <div class="thread" id="draft-thread"></div>
           <form class="composer" id="draft-composer">
             <textarea id="draft-prompt" rows="5"></textarea>
+            <p class="voice-status" hidden></p>
             <div class="composer-row">
+              <button
+                type="button"
+                class="mic"
+                data-voice
+                hidden
+                aria-label="dictate"
+              >
+                <svg viewBox="0 0 20 20" aria-hidden="true">
+                  <rect x="7.5" y="2.5" width="5" height="10" rx="2.5" />
+                  <path d="M4.5 9.5a5.5 5.5 0 0 0 11 0M10 15v2.5" />
+                </svg>
+              </button>
               <label class="attach">
                 <input type="checkbox" id="draft-attach" />
                 include draft
@@ -262,7 +275,20 @@
             <div class="thread" id="passage-thread"></div>
             <form class="composer" id="passage-composer">
               <textarea id="passage-prompt" rows="3"></textarea>
+              <p class="voice-status" hidden></p>
               <div class="composer-row">
+                <button
+                  type="button"
+                  class="mic"
+                  data-voice
+                  hidden
+                  aria-label="dictate"
+                >
+                  <svg viewBox="0 0 20 20" aria-hidden="true">
+                    <rect x="7.5" y="2.5" width="5" height="10" rx="2.5" />
+                    <path d="M4.5 9.5a5.5 5.5 0 0 0 11 0M10 15v2.5" />
+                  </svg>
+                </button>
                 <span class="attach dim-inline" id="passage-hint"></span>
                 <button
                   type="submit"

@@ -1,4 +1,6 @@
+import AVFoundation
 import Cocoa
+import Speech
 import WebKit
 
 final class AppDelegate: NSObject, NSApplicationDelegate, WKNavigationDelegate, NSWindowDelegate,
@@ -8,6 +10,11 @@ final class AppDelegate: NSObject, NSApplicationDelegate, WKNavigationDelegate, 
   private var webView: WKWebView!
   private var server: Process?
   private let info = Bundle.main.infoDictionary ?? [:]
+  private let speech = SFSpeechRecognizer()
+  private let audio = AVAudioEngine()
+  private var speechRequest: SFSpeechAudioBufferRecognitionRequest?
+  private var speechTask: SFSpeechRecognitionTask?
+  private var speechRun = 0
 
   private var root: String { info["KeystrokeRoot"] as? String ?? "" }
   private var node: String { info["KeystrokeNode"] as? String ?? "node" }
@@ -22,6 +29,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate, WKNavigationDelegate, 
     let config = WKWebViewConfiguration()
     config.websiteDataStore = .default()
     config.userContentController.add(self, name: "keystroke")
+    config.userContentController.addUserScript(
+      WKUserScript(
+        source: "window.keystrokeNative = { voice: true };",
+        injectionTime: .atDocumentStart, forMainFrameOnly: true))
     webView = WKWebView(frame: .zero, configuration: config)
     webView.navigationDelegate = self
     window = NSWindow(
@@ -118,8 +129,88 @@ final class AppDelegate: NSObject, NSApplicationDelegate, WKNavigationDelegate, 
     switch body["type"] as? String {
     case "pickFolder": pickFolder(nil)
     case "copy": copy(html: body["html"] as? String ?? "", text: body["text"] as? String ?? "")
+    case "voiceStart": startVoice()
+    case "voiceStop": speechRequest?.endAudio(); stopAudio()
     default: break
     }
+  }
+
+  private func voice(_ event: [String: Any]) {
+    guard let data = try? JSONSerialization.data(withJSONObject: event),
+      let json = String(data: data, encoding: .utf8)
+    else { return }
+    webView.evaluateJavaScript("window.keystroke?.voice(\(json))")
+  }
+
+  private func startVoice() {
+    SFSpeechRecognizer.requestAuthorization { status in
+      DispatchQueue.main.async {
+        guard status == .authorized else {
+          self.voice(["error": "allow speech recognition for Keystroke in System Settings"])
+          return
+        }
+        AVCaptureDevice.requestAccess(for: .audio) { granted in
+          DispatchQueue.main.async {
+            if granted {
+              self.beginVoice()
+            } else {
+              self.voice(["error": "allow microphone access for Keystroke in System Settings"])
+            }
+          }
+        }
+      }
+    }
+  }
+
+  private func beginVoice() {
+    stopAudio()
+    speechTask?.cancel()
+    guard let speech, speech.isAvailable else {
+      voice(["error": "speech recognition is unavailable right now"])
+      return
+    }
+    let request = SFSpeechAudioBufferRecognitionRequest()
+    request.shouldReportPartialResults = true
+    if speech.supportsOnDeviceRecognition { request.requiresOnDeviceRecognition = true }
+    let input = audio.inputNode
+    input.installTap(onBus: 0, bufferSize: 1024, format: input.outputFormat(forBus: 0)) {
+      buffer, _ in request.append(buffer)
+    }
+    audio.prepare()
+    do {
+      try audio.start()
+    } catch {
+      input.removeTap(onBus: 0)
+      voice(["error": "couldn't start the microphone: \(error.localizedDescription)"])
+      return
+    }
+    speechRequest = request
+    speechRun += 1
+    let run = speechRun
+    var heard = false
+    speechTask = speech.recognitionTask(with: request) { result, error in
+      DispatchQueue.main.async {
+        guard run == self.speechRun else { return }
+        if let result {
+          heard = true
+          self.voice(["text": result.bestTranscription.formattedString])
+        }
+        if error != nil || result?.isFinal == true {
+          self.stopAudio()
+          self.speechRequest = nil
+          self.speechTask = nil
+          self.voice(
+            heard || error == nil
+              ? ["ended": true] : ["ended": true, "error": "didn't catch that"])
+        }
+      }
+    }
+  }
+
+  private func stopAudio() {
+    guard audio.isRunning else { return }
+    audio.stop()
+    audio.inputNode.removeTap(onBus: 0)
   }
 
   private func copy(html: String, text: String) {

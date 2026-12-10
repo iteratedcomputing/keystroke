@@ -22,6 +22,7 @@ import { initSuggestions, renderSuggestions } from "./suggestions.js";
 import { onThreadsChanged } from "./threads.js";
 import { initPublished } from "./published.js";
 import { substackHtml, substackParts } from "./copy.js";
+import { initVoice, listening, spaceStartsVoice, startVoice } from "./voice.js";
 import { closeFind, findEdited, initFind, openFind, step } from "./find.js";
 
 const SESSION_KEY = "keystroke.session";
@@ -503,6 +504,16 @@ $("title").addEventListener("input", edited);
 editor.onInput(edited);
 
 document.addEventListener("keydown", (event) => {
+  if (event.key !== " " || event.defaultPrevented || event.repeat) return;
+  if (event.metaKey || event.ctrlKey || event.altKey || event.shiftKey) return;
+  if (!writing() || listening() || !spaceStartsVoice(document.activeElement)) {
+    return;
+  }
+  event.preventDefault();
+  startVoice();
+});
+
+document.addEventListener("keydown", (event) => {
   if (event.defaultPrevented) return;
   if (!event.metaKey && !event.ctrlKey) return;
   if (!writing()) return;
@@ -614,6 +625,7 @@ async function init() {
   });
   initSuggestions({ editor, session: () => session, persist: saveSession });
   initPublished(status, renderChat);
+  initVoice({ openRight: () => toggleRight(true) });
   onThreadsChanged(renderSuggestions);
   if (!$("sidebar-right").hidden) passagesOpened();
   applyLayout();
