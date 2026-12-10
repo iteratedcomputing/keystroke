@@ -44,7 +44,9 @@ gitignored. env overrides: `KEYSTROKE_HOOK`, `KEYSTROKE_DRAFTS_DIR`,
 - **feedback** (cmd+l, right): chat with any [openrouter](https://openrouter.ai)
   model about the whole draft. each tab is a model, so `send to all` runs the
   same prompt against several side by side. the default prompt asks for
-  structured feedback on clarity, structure, and turns of phrase
+  structured feedback on clarity, structure, and turns of phrase. concrete
+  rewrites show up inline in the draft as a diff (old text struck in red, new
+  text in green) with ✓ to apply and ✕ to dismiss, and as diffs in the chat
 - **passages**: select text and press cmd+shift+k to ask about just that passage.
   it gets its own thread under `passages`, stays highlighted in the editor as
   you keep writing, and shows the latest reply when you hover it

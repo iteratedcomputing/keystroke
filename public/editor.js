@@ -16,6 +16,7 @@ import {
   placeholder,
   syntaxHighlighting,
   tags,
+  WidgetType,
 } from "/vendor/codemirror.js";
 import { wrapSelection } from "./editing.js";
 
@@ -71,17 +72,43 @@ const layers = StateField.define({
         from: Math.max(0, m.from),
         to: Math.min(length, m.to),
       }))
-      .filter((m) => m.to > m.from)
+      .filter((m) => (m.widget ? m.to >= m.from : m.to > m.from))
       .map((m) =>
-        Decoration.mark({ class: m.className, attributes: m.attributes }).range(
-          m.from,
-          m.to,
-        ),
+        m.widget
+          ? Decoration.widget({ widget: m.widget, side: 1 }).range(m.to)
+          : Decoration.mark({
+              class: m.className,
+              attributes: m.attributes,
+            }).range(m.from, m.to),
       );
     return { ranges, deco: Decoration.set(marks, true) };
   },
   provide: (field) => EditorView.decorations.from(field, (v) => v.deco),
 });
+
+class DomWidget extends WidgetType {
+  constructor(key, build) {
+    super();
+    this.key = key;
+    this.build = build;
+  }
+
+  eq(other) {
+    return other.key === this.key;
+  }
+
+  toDOM() {
+    return this.build();
+  }
+
+  ignoreEvent() {
+    return true;
+  }
+}
+
+export function widget(key, build) {
+  return new DomWidget(key, build);
+}
 
 const markdownStyle = HighlightStyle.define([
   { tag: tags.heading1, fontSize: "1.45em", fontWeight: "700" },

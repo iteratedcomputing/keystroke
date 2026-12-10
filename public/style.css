@@ -1035,6 +1035,65 @@ button.tab:hover .tab-close {
   background: rgba(232, 179, 65, 0.24);
 }
 
+.suggest-del {
+  color: #f0a39a;
+  background: rgba(226, 93, 79, 0.16);
+  text-decoration: line-through;
+  text-decoration-color: rgba(226, 93, 79, 0.7);
+}
+
+.suggest {
+  white-space: pre-wrap;
+}
+
+.suggest-add {
+  color: #a9e2b4;
+  background: rgba(86, 196, 112, 0.16);
+  border-radius: 2px;
+}
+
+.suggest-actions {
+  display: inline-flex;
+  gap: 2px;
+  margin: 0 4px;
+  vertical-align: 1px;
+}
+
+button.suggest-button {
+  padding: 0 6px;
+  font-size: 11px;
+  line-height: 18px;
+  border-radius: 5px;
+  color: var(--dim);
+  background: var(--raised);
+}
+
+button.suggest-button:first-child:hover {
+  color: #a9e2b4;
+  border-color: rgba(86, 196, 112, 0.6);
+}
+
+button.suggest-button:last-child:hover {
+  color: #f0a39a;
+  border-color: rgba(226, 93, 79, 0.6);
+}
+
+.md .language-diff {
+  display: block;
+  padding: 0;
+  border: none;
+  background: none;
+  white-space: pre-wrap;
+}
+
+.md .diff-add {
+  color: #a9e2b4;
+}
+
+.md .diff-del {
+  color: #f0a39a;
+}
+
 .find-match {
   background: rgba(139, 143, 152, 0.28);
   border-radius: 2px;

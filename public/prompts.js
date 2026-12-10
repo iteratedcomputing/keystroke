@@ -3,6 +3,10 @@ export const SYSTEM_PROMPT = [
   "Be specific: quote the exact words you are talking about.",
   "Suggest concrete rewrites rather than general advice.",
   "Keep the writer's voice. Use short markdown sections and bullets.",
+  "Whenever you propose a concrete rewrite of text in the draft, also write it as an edit block the writer can apply in one click:",
+  "<edit><old>exact text copied from the draft</old><new>your rewrite</new></edit>.",
+  "The old text must match the draft character for character and appear only once; keep each edit to a phrase, sentence, or short paragraph.",
+  "Leave new empty to suggest a deletion.",
 ].join(" ");
 
 export const DRAFT_PROMPT = `Give me structured feedback on this draft:
