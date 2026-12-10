@@ -1,5 +1,9 @@
 # Releases
 
+## 2026.12.09
+
+- new file button in the posts sidebar; files dated by the local day
+
 ## 2026.11.23
 
 - ctrl tab cycles through open tabs

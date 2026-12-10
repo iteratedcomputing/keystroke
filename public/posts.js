@@ -15,6 +15,7 @@ let current = {
 };
 let handlers = {};
 let renaming = null;
+let creating = false;
 let collapsed = new Set(loadCollapsed());
 
 function loadCollapsed() {
@@ -232,6 +233,59 @@ function renameField(node) {
   return input;
 }
 
+async function commitCreate(title) {
+  creating = false;
+  const name = title.trim();
+  if (!name) {
+    renderTree();
+    return;
+  }
+  try {
+    const created = await api.post("/api/drafts/new", { title: name });
+    showError("");
+    handlers.onCreated?.(created);
+  } catch (error) {
+    showError(`couldn't create: ${error.message}`);
+  }
+  refreshPosts();
+}
+
+function createField() {
+  const item = el("li", "file renaming creating");
+  const input = el("input", "rename");
+  input.placeholder = "title of the new post";
+  input.spellcheck = false;
+  input.setAttribute("aria-label", "new post title");
+  let done = false;
+  const finish = (commit) => {
+    if (done) return;
+    done = true;
+    if (commit) commitCreate(input.value);
+    else {
+      creating = false;
+      renderTree();
+    }
+  };
+  input.addEventListener("keydown", (event) => {
+    if (event.key === "Enter") {
+      event.preventDefault();
+      finish(true);
+    } else if (event.key === "Escape") {
+      event.preventDefault();
+      finish(false);
+    }
+  });
+  input.addEventListener("blur", () => finish(false));
+  requestAnimationFrame(() => input.focus());
+  item.append(input);
+  return item;
+}
+
+export function startCreate() {
+  creating = true;
+  renderTree();
+}
+
 function fileNode(node, open) {
   const tabbed = current.elsewhere.includes(node.path);
   const item = el(
@@ -306,7 +360,10 @@ function count(node) {
 function renderTree() {
   const list = $("posts-tree");
   const open = openFiles();
-  list.replaceChildren(...tree.map((root) => dirNode(root, open, true)));
+  list.replaceChildren(
+    ...(creating ? [createField()] : []),
+    ...tree.map((root) => dirNode(root, open, true)),
+  );
   const total = tree.reduce((n, root) => n + count(root), 0);
   $("posts-count").textContent = total ? String(total) : "";
 }
@@ -331,6 +388,7 @@ export function postsChanged(next) {
 export function initPosts(options) {
   handlers = options;
   $("posts-refresh").addEventListener("click", refreshPosts);
+  $("posts-new").addEventListener("click", startCreate);
   renderCurrent();
   return refreshPosts();
 }

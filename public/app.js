@@ -832,6 +832,8 @@ async function init() {
   });
   initPosts({
     onOpen: openDraft,
+    onCreated: ({ title, files }) =>
+      !timed() && openTab({ ...blankSession(), title, files }),
     onRenamed: draftRenamed,
     onTrashed: draftTrashed,
   });

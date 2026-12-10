@@ -474,6 +474,31 @@ test("drafts can be renamed in place, but not over another file or outside your 
   assert.equal(outside.status, 404);
 });
 
+test("new file creates an empty dated post in the save folder", async (t) => {
+  const draftsDir = tempDir("drafts");
+  const app = createApp({ draftsDir, stateDir: tempDir("state") });
+  t.after(() => app.close());
+  const base = await listen(app);
+  const res = await postJson(base, "/api/drafts/new", {
+    title: " Let's not forget what code review is for ",
+  });
+  assert.equal(res.status, 200);
+  const { title, files } = await res.json();
+  assert.equal(title, "Let's not forget what code review is for");
+  const file = files[draftsDir];
+  assert.match(
+    path.basename(file),
+    /^\d{4}-\d{2}-\d{2}-let-s-not-forget-what-code-review-is-for\.md$/,
+  );
+  assert.equal(await readFile(file, "utf8"), "");
+  const again = await postJson(base, "/api/drafts/new", {
+    title: "Let's not forget what code review is for",
+  });
+  assert.match((await again.json()).files[draftsDir], /-2\.md$/);
+  const blank = await postJson(base, "/api/drafts/new", { title: "  " });
+  assert.equal(blank.status, 400);
+});
+
 test("trashing a draft moves it to the trash folder without overwriting", async (t) => {
   const draftsDir = tempDir("drafts");
   const trashDir = tempDir("trash");

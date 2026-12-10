@@ -45,7 +45,8 @@ gitignored. env overrides: `KEYSTROKE_HOOK`, `KEYSTROKE_DRAFTS_DIR`,
 - **posts** (cmd+b, left): the open draft sits on top with where it lives —
   or, before its first save, the exact file cmd+s will create. below it,
   every saved post in your folders as a tree (subfolders included except
-  `archive/`, newest first); click one to open it in its own tab, or jump to its tab if it's
+  `archive/`, newest first). `new file` asks for a title, creates an empty
+  `YYYY-MM-DD-slug.md` in every ticked folder right away, and opens it in a tab; click one to open it in its own tab, or jump to its tab if it's
   already open (a dot marks posts open in other tabs). right-click a post for open,
   reveal in finder, copy path or relative path, rename (in place, enter to
   save), or delete (moves it to the trash, `KEYSTROKE_TRASH_DIR` to change)
