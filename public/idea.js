@@ -18,9 +18,22 @@ const DOCK_KEY = "keystroke.dockedIdea";
 
 function remember(id) {
   try {
-    if (id) localStorage.setItem(DOCK_KEY, id);
+    if (id) localStorage.setItem(DOCK_KEY, JSON.stringify({ id, tab, doc }));
     else localStorage.removeItem(DOCK_KEY);
   } catch {}
+}
+
+function recall() {
+  let saved = null;
+  try {
+    saved = localStorage.getItem(DOCK_KEY);
+  } catch {}
+  if (!saved) return null;
+  try {
+    const parsed = JSON.parse(saved);
+    if (parsed && typeof parsed.id === "string") return parsed;
+  } catch {}
+  return { id: saved };
 }
 
 function anchorFor(text) {
@@ -250,6 +263,7 @@ function header() {
   write.title = "start a new draft from this idea";
   write.addEventListener("click", () => {
     const current = idea;
+    if (current.research.length) tab = "research";
     dock();
     handlers.onWrite?.(current);
   });
@@ -289,6 +303,7 @@ function tabs() {
 
 function show(name, anchor) {
   tab = name;
+  if (docked && idea) remember(idea.id);
   const view = $("idea-view");
   const body = el("div", "idea-body");
   body.append(
@@ -323,16 +338,23 @@ async function load(id) {
   }
 }
 
-export async function openIdea(id) {
+export async function openIdea(id, { view = "overview", page = 0 } = {}) {
   const found = await load(id);
   if (!found) return;
   idea = found;
-  tab = "overview";
-  doc = 0;
-  if (docked) remember(idea.id);
-  else document.querySelector("main").classList.add("viewing-idea");
+  doc = Math.min(page, Math.max(idea.research.length - 1, 0));
+  if (!docked) document.querySelector("main").classList.add("viewing-idea");
   $("idea-view").hidden = false;
-  show("overview");
+  show(view);
+}
+
+export async function researchBeside(id) {
+  const found = await load(id);
+  if (!found) return;
+  idea = found;
+  doc = 0;
+  tab = idea.research.length ? "research" : "overview";
+  dock();
 }
 
 function dock() {
@@ -406,13 +428,13 @@ export function initIdea(options) {
     closeIdea();
   });
   window.addEventListener("focus", refresh);
-  let saved = null;
-  try {
-    saved = localStorage.getItem(DOCK_KEY);
-  } catch {}
+  const saved = recall();
   if (saved) {
     docked = true;
-    openIdea(saved).then(() => {
+    openIdea(saved.id, {
+      view: saved.tab || "overview",
+      page: saved.doc || 0,
+    }).then(() => {
       if (!idea) undock();
       else dock();
     });

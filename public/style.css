@@ -2581,8 +2581,12 @@ main.idea-docked {
   flex-direction: row;
 }
 
+main.idea-docked > #screen-write {
+  min-width: 0;
+}
+
 main.idea-docked > #idea-view {
-  flex: 0 0 clamp(320px, 40%, 620px);
+  flex: 0 0 clamp(360px, 50%, 960px);
   border-left: 1px solid var(--border);
   background: var(--surface);
 }

@@ -1,4 +1,10 @@
-import { closeIdea, ideaOpen, initIdea, openIdea } from "./idea.js";
+import {
+  closeIdea,
+  ideaOpen,
+  initIdea,
+  openIdea,
+  researchBeside,
+} from "./idea.js";
 import { marked } from "/vendor/marked.esm.js";
 import { api } from "./api.js";
 import {
@@ -820,6 +826,7 @@ async function init() {
         newPost(idea.title);
       },
       onOpenIdea: (id) => !timed() && openIdea(id),
+      onResearchBeside: (id) => !timed() && researchBeside(id),
     });
   } catch (error) {
     console.error("sidebar", error);

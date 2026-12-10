@@ -68,8 +68,10 @@ gitignored. env overrides: `KEYSTROKE_HOOK`, `KEYSTROKE_DRAFTS_DIR`,
   plus any `<id>-*.md` companions), with working table-of-contents links.
   `edit idea` opens the file in the editor, where cmd+s saves it in place;
   esc or cmd+w goes back. `beside draft` docks the idea next to the editor
-  so you can read it while you write (`write it` docks it too); it stays
-  docked across tabs and launches, reloads when the window regains focus,
+  so you can read it while you write, splitting the window in half. right-click
+  an idea and pick `research beside draft` to dock it straight on its research
+  (`write it` does the same when there is research); it stays
+  docked across tabs and launches on the tab you left it on, reloads when the window regains focus,
   and `expand` or `×` takes it full width or closes it. right-click an idea to open, write, or archive it
 - **published** (left): set `KEYSTROKE_SUBSTACK` (e.g. `krmannix.substack.com`)
   in `.env` and keystroke syncs your substack posts from its rss feed into
