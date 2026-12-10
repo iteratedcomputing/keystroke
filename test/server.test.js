@@ -435,6 +435,89 @@ test("drafts file reads a saved post but nothing outside your folders", async (t
   assert.equal((await read(path.join(draftsDir, "missing.md"))).status, 404);
 });
 
+function postJson(base, url, body) {
+  return fetch(`${base}${url}`, { method: "POST", body: JSON.stringify(body) });
+}
+
+test("drafts can be renamed in place, but not over another file or outside your folders", async (t) => {
+  const draftsDir = tempDir("drafts");
+  const post = path.join(draftsDir, "2026-11-09-my-post.md");
+  const other = path.join(draftsDir, "taken.md");
+  writeFileSync(post, "hello");
+  writeFileSync(other, "other");
+  const app = createApp({ draftsDir, stateDir: tempDir("state") });
+  t.after(() => app.close());
+  const base = await listen(app);
+  const renamed = await postJson(base, "/api/drafts/rename", {
+    path: post,
+    name: "better-name",
+  });
+  assert.equal(renamed.status, 200);
+  const moved = path.join(draftsDir, "better-name.md");
+  assert.deepEqual(await renamed.json(), { path: moved });
+  assert.equal(existsSync(post), false);
+  assert.equal(await readFile(moved, "utf8"), "hello");
+  const clash = await postJson(base, "/api/drafts/rename", {
+    path: moved,
+    name: "taken.md",
+  });
+  assert.equal(clash.status, 409);
+  const sneaky = await postJson(base, "/api/drafts/rename", {
+    path: moved,
+    name: "../escape",
+  });
+  assert.equal(sneaky.status, 400);
+  const outside = await postJson(base, "/api/drafts/rename", {
+    path: "/etc/hosts.md",
+    name: "x",
+  });
+  assert.equal(outside.status, 404);
+});
+
+test("trashing a draft moves it to the trash folder without overwriting", async (t) => {
+  const draftsDir = tempDir("drafts");
+  const trashDir = tempDir("trash");
+  writeFileSync(path.join(trashDir, "post.md"), "older");
+  const post = path.join(draftsDir, "post.md");
+  writeFileSync(post, "bye");
+  const app = createApp({ draftsDir, trashDir, stateDir: tempDir("state") });
+  t.after(() => app.close());
+  const base = await listen(app);
+  const res = await postJson(base, "/api/drafts/trash", { path: post });
+  assert.equal(res.status, 200);
+  const { trashed } = await res.json();
+  assert.equal(trashed, path.join(trashDir, "post 2.md"));
+  assert.equal(existsSync(post), false);
+  assert.equal(await readFile(trashed, "utf8"), "bye");
+  assert.equal(await readFile(path.join(trashDir, "post.md"), "utf8"), "older");
+  const again = await postJson(base, "/api/drafts/trash", { path: post });
+  assert.equal(again.status, 404);
+});
+
+test("reveal only opens drafts inside your folders", async (t) => {
+  const draftsDir = tempDir("drafts");
+  const post = path.join(draftsDir, "post.md");
+  writeFileSync(post, "hi");
+  const revealed = [];
+  const app = createApp({
+    draftsDir,
+    stateDir: tempDir("state"),
+    reveal: (file) => revealed.push(file),
+  });
+  t.after(() => app.close());
+  const base = await listen(app);
+  assert.equal(
+    (await postJson(base, "/api/drafts/reveal", { path: post })).status,
+    200,
+  );
+  assert.equal(
+    (await postJson(base, "/api/drafts/reveal", { path: "/etc/hosts.md" }))
+      .status,
+    404,
+  );
+  assert.deepEqual(revealed, [post]);
+});
+
 test("ideas are markdown files that can be added, listed, and archived", async (t) => {
   const ideasDir = tempDir("ideas");
   writeFileSync(

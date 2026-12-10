@@ -1,5 +1,14 @@
 import { existsSync } from "node:fs";
-import { mkdir, readdir, readFile, stat, writeFile } from "node:fs/promises";
+import {
+  copyFile,
+  mkdir,
+  readdir,
+  readFile,
+  rename,
+  stat,
+  unlink,
+  writeFile,
+} from "node:fs/promises";
 import { homedir } from "node:os";
 import path from "node:path";
 import { slugify } from "./hook.js";
@@ -116,4 +125,60 @@ export async function readDraftFile(file, destinations) {
   } catch {
     return null;
   }
+}
+
+export function resolveTrashDir(env = process.env) {
+  return path.resolve(
+    env.KEYSTROKE_TRASH_DIR || path.join(homedir(), ".Trash"),
+  );
+}
+
+function draftIn(file, dirs) {
+  if (typeof file !== "string" || !file.endsWith(".md")) return null;
+  const resolved = path.resolve(file);
+  if (!dirs.some((dir) => insideDir(resolved, dir))) return null;
+  return existsSync(resolved) ? resolved : null;
+}
+
+export async function renameDraft({ file, name, dirs }) {
+  const source = draftIn(file, dirs);
+  if (!source) return { status: 404, error: "not a draft in your folders" };
+  let next = typeof name === "string" ? name.trim() : "";
+  if (!next || next.includes("/") || next.startsWith(".")) {
+    return {
+      status: 400,
+      error: "pick a name without slashes or a leading dot",
+    };
+  }
+  if (!next.endsWith(".md")) next += ".md";
+  const target = path.join(path.dirname(source), next);
+  if (target === source) return { path: source };
+  if (existsSync(target)) {
+    return { status: 409, error: `${next} already exists in that folder` };
+  }
+  await rename(source, target);
+  return { path: target };
+}
+
+export async function trashDraft({ file, dirs, trashDir }) {
+  const source = draftIn(file, dirs);
+  if (!source) return { status: 404, error: "not a draft in your folders" };
+  await mkdir(trashDir, { recursive: true });
+  const base = path.basename(source, ".md");
+  let target = path.join(trashDir, `${base}.md`);
+  for (let n = 2; existsSync(target); n++) {
+    target = path.join(trashDir, `${base} ${n}.md`);
+  }
+  try {
+    await rename(source, target);
+  } catch (error) {
+    if (error.code !== "EXDEV") throw error;
+    await copyFile(source, target);
+    await unlink(source);
+  }
+  return { trashed: target };
+}
+
+export function existingDraft(file, dirs) {
+  return draftIn(file, dirs);
 }

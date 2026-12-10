@@ -44,7 +44,9 @@ gitignored. env overrides: `KEYSTROKE_HOOK`, `KEYSTROKE_DRAFTS_DIR`,
   or, before its first save, the exact file cmd+s will create. below it,
   every saved post in your folders as a tree (subfolders included except
   `archive/`, newest first); click one to open it in its own tab, or jump to its tab if it's
-  already open (a dot marks posts open in other tabs)
+  already open (a dot marks posts open in other tabs). right-click a post for open,
+  reveal in finder, copy path or relative path, rename (in place, enter to
+  save), or delete (moves it to the trash, `KEYSTROKE_TRASH_DIR` to change)
 - **tabs**: each open post is a tab above the title with its own feedback
   threads, passages, and proofread list. the bar shows once two are open;
   `new` opens another, cmd+shift+] and cmd+shift+[ cycle, cmd+w closes the

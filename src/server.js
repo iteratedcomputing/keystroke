@@ -13,11 +13,15 @@ import {
 } from "./hook.js";
 import {
   draftTitle,
+  existingDraft,
   insideDir,
   listDrafts,
   readDraftFile,
+  renameDraft,
   resolveDraftsDir,
+  resolveTrashDir,
   saveDraft,
+  trashDraft,
 } from "./drafts.js";
 import { createIdeas, resolveIdeasDir } from "./ideas.js";
 import { createUsage } from "./usage.js";
@@ -120,6 +124,8 @@ export function createApp({
   stateDir = resolveStateDir(env),
   ideasDir = resolveIdeasDir(env),
   publishedDir = resolvePublishedDir(env),
+  trashDir = resolveTrashDir(env),
+  reveal = revealInFinder,
   fetchImpl = fetch,
 } = {}) {
   const resolvedPublicDir = path.resolve(publicDir);
@@ -349,6 +355,53 @@ export function createApp({
       return;
     }
 
+    if (req.method === "POST" && urlPath === "/api/drafts/rename") {
+      const body = await readJsonBody(req, res);
+      if (!body) return;
+      const result = await renameDraft({
+        file: body.path,
+        name: body.name,
+        dirs: (await store.config()).destinations.map((d) => d.path),
+      });
+      sendJson(res, result.status || 200, result);
+      return;
+    }
+
+    if (req.method === "POST" && urlPath === "/api/drafts/trash") {
+      const body = await readJsonBody(req, res);
+      if (!body) return;
+      const result = await trashDraft({
+        file: body.path,
+        dirs: (await store.config()).destinations.map((d) => d.path),
+        trashDir,
+      });
+      sendJson(res, result.status || 200, result);
+      return;
+    }
+
+    if (req.method === "POST" && urlPath === "/api/drafts/reveal") {
+      const body = await readJsonBody(req, res);
+      if (!body) return;
+      const dirs = (await store.config()).destinations.map((d) => d.path);
+      const resolved =
+        typeof body.path === "string" ? path.resolve(body.path) : "";
+      const folder =
+        resolved &&
+        existsSync(resolved) &&
+        statSync(resolved).isDirectory() &&
+        dirs.some(
+          (dir) => resolved === path.resolve(dir) || insideDir(resolved, dir),
+        );
+      const file = folder ? resolved : existingDraft(body.path, dirs);
+      if (!file) {
+        sendJson(res, 404, { error: "not a draft in your folders" });
+        return;
+      }
+      reveal(file);
+      sendJson(res, 200, { path: file });
+      return;
+    }
+
     if (req.method === "POST" && urlPath === "/api/save") {
       const body = await readJsonBody(req, res);
       if (!body) return;
@@ -426,6 +479,16 @@ export function createApp({
 
     sendJson(res, 405, { error: "method not allowed" });
   });
+}
+
+function revealInFinder(file) {
+  const [command, args] =
+    process.platform === "darwin"
+      ? ["open", ["-R", file]]
+      : ["xdg-open", [path.dirname(file)]];
+  const child = execFile(command, args, () => {});
+  child.on("error", () => {});
+  child.unref();
 }
 
 export function browserOpener(platform, url) {
