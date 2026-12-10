@@ -49,6 +49,21 @@ export function linkEdit(value, start, end) {
   };
 }
 
+export function findMatches(text, query) {
+  if (!query) return [];
+  const haystack = text.toLowerCase();
+  const needle = query.toLowerCase();
+  const matches = [];
+  for (
+    let at = haystack.indexOf(needle);
+    at !== -1;
+    at = haystack.indexOf(needle, at + needle.length)
+  ) {
+    matches.push({ start: at, end: at + needle.length });
+  }
+  return matches;
+}
+
 export function applyEdit(editor, edit) {
   editor.focus();
   editor.setSelectionRange(edit.start, edit.end);

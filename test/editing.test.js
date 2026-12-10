@@ -1,6 +1,11 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { linkEdit, wrapPair, wrapSelection } from "../public/editing.js";
+import {
+  findMatches,
+  linkEdit,
+  wrapPair,
+  wrapSelection,
+} from "../public/editing.js";
 
 test("wrap pairs match opening and closing keys", () => {
   assert.deepEqual(wrapPair("("), ["(", ")"]);
@@ -49,4 +54,16 @@ test("a selected url becomes the link target", () => {
   assert.equal(applied(value, edit), "go [](https://krmannix.com) now");
   assert.equal(edit.selectionStart, 4);
   assert.equal(edit.selectionEnd, 4);
+});
+
+test("find matches ignore case and do not overlap", () => {
+  assert.deepEqual(findMatches("The cat sat. THE end.", "the"), [
+    { start: 0, end: 3 },
+    { start: 13, end: 16 },
+  ]);
+  assert.deepEqual(findMatches("aaaa", "aa"), [
+    { start: 0, end: 2 },
+    { start: 2, end: 4 },
+  ]);
+  assert.deepEqual(findMatches("anything", ""), []);
 });

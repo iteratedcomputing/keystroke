@@ -44,11 +44,16 @@ ship to is just a draft, so keystroke shows setup instructions instead.
 
 ## editing
 
+- cmd+p (or the `preview` button) toggles a rendered markdown preview beside
+  the editor that updates as you type
 - select text and type a bracket, parenthesis, or quote to wrap the
   selection in the pair instead of replacing it
 - cmd+k inserts a markdown link. with text selected it becomes the link text
   and the `url` placeholder is selected for you to type over; a selected url
   becomes the link target instead
+- cmd+f finds text in the draft. every match is highlighted; enter or cmd+g
+  jumps to the next, shift+enter or cmd+shift+g to the previous, and esc
+  closes the bar with the match selected
 
 ## examples
 
@@ -114,7 +119,7 @@ the app remembers this checkout's path and your node, so `./hook` and
 `hooks/local/` work the same as with `make dev`. rebuild after moving the
 repo or switching node versions. menu shortcuts: cmd+n new, cmd+s save,
 cmd+o show the drafts folder, cmd+p toggle preview, cmd+b folders and
-ideas, cmd+l feedback, cmd+k insert a link, cmd+shift+k ask about the selection. `choose folder…` in
+ideas, cmd+l feedback, cmd+f find, cmd+k insert a link, cmd+shift+k ask about the selection. `choose folder…` in
 the left sidebar opens a native folder picker. server output goes to
 `~/Library/Logs/keystroke.log`.
 
