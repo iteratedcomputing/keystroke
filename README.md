@@ -42,12 +42,13 @@ gitignored. env overrides: `KEYSTROKE_HOOK`, `KEYSTROKE_DRAFTS_DIR`,
 
 - **posts** (cmd+b, left): the open draft sits on top with where it lives —
   or, before its first save, the exact file cmd+s will create. below it,
-  every saved post in your folders as a tree (subfolders included, newest
-  first); click one to open it in its own tab, or jump to its tab if it's
+  every saved post in your folders as a tree (subfolders included except
+  `archive/`, newest first); click one to open it in its own tab, or jump to its tab if it's
   already open (a dot marks posts open in other tabs)
 - **tabs**: each open post is a tab above the title with its own feedback
   threads, passages, and proofread list. the bar shows once two are open;
-  `new` opens another, cmd+shift+] and cmd+shift+[ cycle, and closing a tab
+  `new` opens another, cmd+shift+] and cmd+shift+[ cycle, cmd+w closes the
+  current tab in the mac app (cmd+shift+w closes the window), and closing a tab
   with unsaved edits (●) saves it first. tabs stick around between launches
 - **folders and ideas** (cmd+b, left): tick one or more folders and every
   save writes the draft to each of them. below that, jot ideas; `write it`
