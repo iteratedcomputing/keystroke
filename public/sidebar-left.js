@@ -62,7 +62,7 @@ function renderDestinations() {
     const cut = shown.lastIndexOf("/");
     label.append(
       el("span", "name", shown.slice(cut + 1) || shown),
-      el("span", "path", shown.slice(0, cut + 1)),
+      el("span", "path", `\u200e${shown.slice(0, cut + 1)}\u200e`),
     );
     label.title = destination.path;
     item.append(toggle, label);

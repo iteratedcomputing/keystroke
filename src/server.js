@@ -11,7 +11,13 @@ import {
   runHooks,
   writeDraft,
 } from "./hook.js";
-import { resolveDraftsDir, saveDraft } from "./drafts.js";
+import {
+  draftTitle,
+  listDrafts,
+  readDraftFile,
+  resolveDraftsDir,
+  saveDraft,
+} from "./drafts.js";
 import { createIdeas, resolveIdeasDir } from "./ideas.js";
 import { createLinkPreviews, validPreviewUrl } from "./links.js";
 import { createSubstack, resolvePublishedDir } from "./substack.js";
@@ -280,6 +286,30 @@ export function createApp({
     if (req.method === "DELETE" && urlPath.startsWith("/api/ideas/")) {
       const removed = await ideas.archive(urlPath.slice("/api/ideas/".length));
       sendJson(res, removed ? 200 : 404, removed ? {} : { error: "not found" });
+      return;
+    }
+
+    if (req.method === "GET" && urlPath === "/api/drafts") {
+      sendJson(res, 200, await listDrafts((await store.config()).destinations));
+      return;
+    }
+
+    if (req.method === "GET" && urlPath === "/api/drafts/file") {
+      const file =
+        new URL(req.url, "http://localhost").searchParams.get("path") || "";
+      const content = await readDraftFile(
+        file,
+        (await store.config()).destinations,
+      );
+      if (content === null) {
+        sendJson(res, 404, { error: "not a draft in your folders" });
+        return;
+      }
+      sendJson(res, 200, {
+        path: path.resolve(file),
+        title: draftTitle(path.basename(file), content),
+        content,
+      });
       return;
     }
 

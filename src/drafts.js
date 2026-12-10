@@ -1,5 +1,5 @@
 import { existsSync } from "node:fs";
-import { mkdir, writeFile } from "node:fs/promises";
+import { mkdir, readdir, readFile, stat, writeFile } from "node:fs/promises";
 import { homedir } from "node:os";
 import path from "node:path";
 import { slugify } from "./hook.js";
@@ -28,4 +28,91 @@ export async function saveDraft({ dir, title, content, file }) {
   const target = reuse ? path.resolve(file) : freshPath(dir, title);
   await writeFile(target, content);
   return target;
+}
+
+const MAX_DEPTH = 3;
+const MAX_FILES = 500;
+
+export function draftTitle(name, content) {
+  const heading = content.trimStart().match(/^#\s+(.+)/);
+  if (heading) return heading[1].trim();
+  return name
+    .replace(/\.md$/, "")
+    .replace(/^\d{4}-\d{2}-\d{2}-/, "")
+    .replace(/-\d+$/, "")
+    .replace(/-/g, " ");
+}
+
+function words(content) {
+  return content.split(/\s+/).filter((w) => /[\p{L}\p{N}]/u.test(w)).length;
+}
+
+async function walk(dir, depth, budget) {
+  let entries;
+  try {
+    entries = await readdir(dir, { withFileTypes: true });
+  } catch {
+    return [];
+  }
+  const nodes = [];
+  for (const entry of entries) {
+    if (entry.name.startsWith(".") || budget.left <= 0) continue;
+    const full = path.join(dir, entry.name);
+    if (entry.isDirectory() && depth < MAX_DEPTH) {
+      const children = await walk(full, depth + 1, budget);
+      if (children.length) {
+        nodes.push({ type: "dir", name: entry.name, path: full, children });
+      }
+    } else if (entry.isFile() && entry.name.endsWith(".md")) {
+      budget.left--;
+      const [content, info] = await Promise.all([
+        readFile(full, "utf8"),
+        stat(full),
+      ]);
+      nodes.push({
+        type: "file",
+        name: entry.name,
+        path: full,
+        title: draftTitle(entry.name, content),
+        words: words(content),
+        modified: info.mtime.toISOString(),
+      });
+    }
+  }
+  return nodes.sort((a, b) =>
+    a.type === b.type
+      ? a.type === "file"
+        ? b.modified.localeCompare(a.modified)
+        : a.name.localeCompare(b.name)
+      : a.type === "dir"
+        ? -1
+        : 1,
+  );
+}
+
+export async function listDrafts(destinations) {
+  const budget = { left: MAX_FILES };
+  return Promise.all(
+    destinations.map(async (d) => ({
+      type: "dir",
+      name: path.basename(d.path) || d.path,
+      path: d.path,
+      enabled: d.enabled,
+      exists: existsSync(d.path),
+      children: await walk(d.path, 1, budget),
+    })),
+  );
+}
+
+export async function readDraftFile(file, destinations) {
+  const resolved = path.resolve(file);
+  const inside = destinations.some((d) =>
+    resolved.startsWith(`${path.resolve(d.path)}${path.sep}`),
+  );
+  if (!inside || !resolved.endsWith(".md")) return null;
+  try {
+    return await readFile(resolved, "utf8");
+  } catch {
+    return null;
+  }
 }

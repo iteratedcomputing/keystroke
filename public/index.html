@@ -69,6 +69,15 @@
 
     <div class="workspace">
       <aside class="sidebar left" id="sidebar-left" hidden>
+        <div class="panel" id="posts-panel">
+          <h2>
+            posts <span class="count" id="posts-count"></span>
+            <button class="subtle sync" id="posts-refresh">refresh</button>
+          </h2>
+          <div class="current-draft" id="current-draft"></div>
+          <ul class="tree" id="posts-tree"></ul>
+          <p class="error" id="posts-error" hidden></p>
+        </div>
         <div class="panel">
           <h2>save to</h2>
           <ul class="destinations" id="destinations"></ul>
