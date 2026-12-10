@@ -1,5 +1,9 @@
 # Releases
 
+## 2026.12.09.2
+
+- research beside draft: half-width docked research that remembers its tab
+
 ## 2026.12.09
 
 - new file button in the posts sidebar; files dated by the local day
