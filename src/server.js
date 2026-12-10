@@ -13,6 +13,7 @@ import {
 } from "./hook.js";
 import { resolveDraftsDir, saveDraft } from "./drafts.js";
 import { createIdeas, resolveIdeasDir } from "./ideas.js";
+import { createLinkPreviews, validPreviewUrl } from "./links.js";
 import { createOpenRouter, validateChat } from "./openrouter.js";
 import { createStore, expandHome, resolveStateDir } from "./store.js";
 
@@ -106,6 +107,7 @@ export function createApp({
   const resolvedPublicDir = path.resolve(publicDir);
   const store = createStore({ dir: stateDir, defaultDraftsDir: draftsDir });
   const ideas = createIdeas({ dir: ideasDir });
+  const links = createLinkPreviews({ fetchImpl });
   const openrouter = createOpenRouter({
     apiKey: env.OPENROUTER_API_KEY,
     fetchImpl,
@@ -188,6 +190,22 @@ export function createApp({
     if (req.method === "GET" && urlPath === "/api/models") {
       try {
         sendJson(res, 200, await openrouter.models());
+      } catch (error) {
+        sendJson(res, 502, { error: error.message });
+      }
+      return;
+    }
+
+    if (req.method === "GET" && urlPath === "/api/link-preview") {
+      const target = validPreviewUrl(
+        new URL(req.url, "http://localhost").searchParams.get("url") || "",
+      );
+      if (!target) {
+        sendJson(res, 400, { error: "an http(s) url is required" });
+        return;
+      }
+      try {
+        sendJson(res, 200, await links.preview(target));
       } catch (error) {
         sendJson(res, 502, { error: error.message });
       }

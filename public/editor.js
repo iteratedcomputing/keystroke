@@ -15,10 +15,12 @@ import {
   markdownLanguage,
   placeholder,
   syntaxHighlighting,
+  hoverTooltip,
   tags,
   WidgetType,
 } from "/vendor/codemirror.js";
 import { wrapSelection } from "./editing.js";
+import { linkTooltip } from "./links.js";
 
 const RESERVED_KEYS = new Set(
   [
@@ -169,6 +171,7 @@ export function createEditor(parent, { keys = [] } = {}) {
       syntaxHighlighting(markdownStyle),
       EditorView.lineWrapping,
       EditorView.inputHandler.of(wrapOnType),
+      hoverTooltip(linkTooltip, { hoverTime: 350 }),
       keymap.of([
         ...keys,
         { key: "Tab", run: insertSpaces },
