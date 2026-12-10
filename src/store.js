@@ -8,6 +8,20 @@ export const DEFAULT_MODELS = [
   "google/gemini-3.1-pro-preview",
 ];
 
+export const DEFAULT_TASK_MODELS = {
+  proofread: "anthropic/claude-haiku-5.5",
+  digest: "anthropic/claude-haiku-5.5",
+};
+
+function taskModels(raw) {
+  const result = { ...DEFAULT_TASK_MODELS };
+  for (const task of Object.keys(DEFAULT_TASK_MODELS)) {
+    const value = raw?.[task];
+    if (typeof value === "string" && value.trim()) result[task] = value.trim();
+  }
+  return result;
+}
+
 export function resolveStateDir(
   env = process.env,
   platform = process.platform,
@@ -60,6 +74,7 @@ export function normalizeConfig(raw, defaultDraftsDir) {
   return {
     destinations,
     models: models.length ? models : [...DEFAULT_MODELS],
+    taskModels: taskModels(raw?.taskModels),
   };
 }
 
@@ -88,8 +103,13 @@ export function createStore({ dir, defaultDraftsDir }) {
   return {
     config,
     async updateConfig(patch) {
+      const current = await config();
       const next = normalizeConfig(
-        { ...(await config()), ...patch },
+        {
+          ...current,
+          ...patch,
+          taskModels: { ...current.taskModels, ...patch.taskModels },
+        },
         defaultDraftsDir,
       );
       await writeJson(configFile, next);

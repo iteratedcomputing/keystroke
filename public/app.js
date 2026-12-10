@@ -21,7 +21,8 @@ import { initPosts, postsChanged, refreshPosts } from "./posts.js";
 import { applyEdit, linkEdit } from "./editing.js";
 import { createEditor } from "./editor.js";
 import { initSuggestions, renderSuggestions } from "./suggestions.js";
-import { onThreadsChanged } from "./threads.js";
+import { onThreadDone, onThreadsChanged } from "./threads.js";
+import { initUsage, refreshUsage } from "./usage.js";
 import { initPublished } from "./published.js";
 import { substackHtml, substackParts } from "./copy.js";
 import { initVoice, listening, spaceStartsVoice, startVoice } from "./voice.js";
@@ -88,7 +89,10 @@ function toggleLeft() {
   layout.left = !layout.left;
   saveLayout();
   applyLayout();
-  if (layout.left) refreshPosts();
+  if (layout.left) {
+    refreshPosts();
+    refreshUsage();
+  }
 }
 
 function timed() {
@@ -660,6 +664,8 @@ async function init() {
   initPublished(status, renderChat);
   initVoice({ openRight: () => toggleRight(true) });
   onThreadsChanged(renderSuggestions);
+  initUsage({ aiConfigured: status.ai.configured });
+  onThreadDone(() => setTimeout(refreshUsage, 500));
   if (!$("sidebar-right").hidden) passagesOpened();
   applyLayout();
 }

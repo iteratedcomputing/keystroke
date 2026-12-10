@@ -18,11 +18,11 @@ export const api = {
   del: (url) => request("DELETE", url),
 };
 
-export async function streamChat({ model, messages, signal, onText }) {
+export async function streamChat({ model, messages, task, signal, onText }) {
   const res = await fetch("/api/chat", {
     method: "POST",
     headers: { "content-type": "application/json" },
-    body: JSON.stringify({ model, messages }),
+    body: JSON.stringify({ model, messages, task }),
     signal,
   });
   if (!res.ok) {

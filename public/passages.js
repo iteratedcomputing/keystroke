@@ -212,7 +212,7 @@ function sendPassage() {
       sent: first ? passageMessage(text, note.quote, ctx.draft()) : text,
       attached: first ? "passage + draft attached" : "",
     },
-    { persist: ctx.persist, onUpdate: update },
+    { persist: ctx.persist, onUpdate: update, task: "passage" },
   );
   $("passage-prompt").value = "";
 }

@@ -5,6 +5,7 @@ import { homedir, tmpdir } from "node:os";
 import path from "node:path";
 import {
   DEFAULT_MODELS,
+  DEFAULT_TASK_MODELS,
   createStore,
   normalizeConfig,
   resolveStateDir,
@@ -62,4 +63,16 @@ test("store persists config updates", async () => {
   await store.updateConfig({ models: ["x/y"] });
   const reread = createStore({ dir, defaultDraftsDir: "/default" });
   assert.deepEqual((await reread.config()).models, ["x/y"]);
+});
+
+test("cheap tasks get their own models, set one at a time", async () => {
+  const dir = mkdtempSync(path.join(tmpdir(), "keystroke-store-"));
+  const store = createStore({ dir, defaultDraftsDir: "/default" });
+  assert.deepEqual((await store.config()).taskModels, DEFAULT_TASK_MODELS);
+  await store.updateConfig({ taskModels: { proofread: " x/fast " } });
+  await store.updateConfig({ taskModels: { digest: "", bogus: "y/z" } });
+  assert.deepEqual((await store.config()).taskModels, {
+    ...DEFAULT_TASK_MODELS,
+    proofread: "x/fast",
+  });
 });

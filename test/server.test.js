@@ -498,6 +498,49 @@ test("chat streams the openrouter response through", async (t) => {
   assert.equal(sent.stream, true);
 });
 
+test("chat logs token usage and cost per task", async (t) => {
+  const stream = [
+    'data: {"choices":[{"delta":{"content":"hi"}}]}',
+    'data: {"choices":[],"usage":{"prompt_tokens":1200,"completion_tokens":300,"cost":0.0123}}',
+    "data: [DONE]",
+    "",
+  ].join("\n\n");
+  const { impl, calls } = fakeFetch(
+    () => new Response(stream, { status: 200 }),
+  );
+  const app = createApp({
+    env: { OPENROUTER_API_KEY: "secret" },
+    stateDir: tempDir("state"),
+    fetchImpl: impl,
+  });
+  t.after(() => app.close());
+  const base = await listen(app);
+  for (const task of ["proofread", "made-up"]) {
+    const res = await fetch(`${base}/api/chat`, {
+      method: "POST",
+      body: JSON.stringify({
+        model: "a/b",
+        task,
+        messages: [{ role: "user", content: "hello" }],
+      }),
+    });
+    await res.text();
+  }
+  assert.deepEqual(JSON.parse(calls[0].init.body).usage, { include: true });
+  assert.equal(JSON.parse(calls[0].init.body).task, undefined);
+  await new Promise((resolve) => setTimeout(resolve, 50));
+  const usage = await (await fetch(`${base}/api/usage`)).json();
+  assert.equal(usage.today.calls, 2);
+  assert.equal(usage.today.input, 2400);
+  assert.ok(Math.abs(usage.month.cost - 0.0246) < 1e-9);
+  assert.deepEqual(usage.tasks.map((r) => [r.task, r.model, r.calls]).sort(), [
+    ["chat", "a/b", 1],
+    ["proofread", "a/b", 1],
+  ]);
+  assert.equal(usage.recent[0].task, "chat");
+  assert.match(usage.file, /usage\.jsonl$/);
+});
+
 test("chat surfaces openrouter errors", async (t) => {
   const { impl } = fakeFetch(
     () =>

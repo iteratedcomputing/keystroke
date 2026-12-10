@@ -1,5 +1,8 @@
 const API = "https://openrouter.ai/api/v1";
 const MODELS_TTL_MS = 60 * 60 * 1000;
+import { usageFromSse } from "./usage.js";
+
+const TAIL = 16384;
 const HEADERS = {
   "HTTP-Referer": "https://github.com/iteratedcomputing/keystroke",
   "X-Title": "keystroke",
@@ -29,13 +32,22 @@ async function upstreamError(response) {
   }
 }
 
-export function createOpenRouter({ apiKey, fetchImpl = fetch }) {
+export function createOpenRouter({
+  apiKey,
+  fetchImpl = fetch,
+  onUsage = () => {},
+}) {
   let modelsCache = null;
+
+  function report(task, model, usage) {
+    if (!usage) return;
+    Promise.resolve(onUsage({ task, model, usage })).catch(() => {});
+  }
 
   return {
     configured: Boolean(apiKey),
 
-    async streamChat({ model, messages }, res, signal) {
+    async streamChat({ model, messages, task }, res, signal) {
       if (!apiKey) {
         return {
           status: 503,
@@ -51,7 +63,12 @@ export function createOpenRouter({ apiKey, fetchImpl = fetch }) {
             authorization: `Bearer ${apiKey}`,
             "content-type": "application/json",
           },
-          body: JSON.stringify({ model: model.trim(), messages, stream: true }),
+          body: JSON.stringify({
+            model: model.trim(),
+            messages,
+            stream: true,
+            usage: { include: true },
+          }),
           signal,
         });
       } catch (error) {
@@ -70,14 +87,20 @@ export function createOpenRouter({ apiKey, fetchImpl = fetch }) {
         "content-type": "text/event-stream",
         "cache-control": "no-cache",
       });
+      const decoder = new TextDecoder();
+      let tail = "";
       try {
-        for await (const chunk of response.body) res.write(chunk);
+        for await (const chunk of response.body) {
+          res.write(chunk);
+          tail = (tail + decoder.decode(chunk, { stream: true })).slice(-TAIL);
+        }
       } catch {}
       res.end();
+      report(task, model.trim(), usageFromSse(tail));
       return null;
     },
 
-    async complete({ model, messages, signal }) {
+    async complete({ model, messages, signal, task }) {
       if (!apiKey) throw new Error("set OPENROUTER_API_KEY in .env");
       const response = await fetchImpl(`${API}/chat/completions`, {
         method: "POST",
@@ -86,11 +109,12 @@ export function createOpenRouter({ apiKey, fetchImpl = fetch }) {
           authorization: `Bearer ${apiKey}`,
           "content-type": "application/json",
         },
-        body: JSON.stringify({ model, messages }),
+        body: JSON.stringify({ model, messages, usage: { include: true } }),
         signal,
       });
       if (!response.ok) throw new Error(await upstreamError(response));
-      const { choices } = await response.json();
+      const { choices, usage } = await response.json();
+      report(task, model, usage);
       const content = choices?.[0]?.message?.content;
       if (typeof content !== "string" || !content.trim()) {
         throw new Error(`${model} returned an empty reply`);

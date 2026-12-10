@@ -91,9 +91,10 @@ export function createDigests({ dir, complete, model }) {
   async function refresh(posts) {
     const { digests, profile } = await state(posts);
     const chosen = await model();
-    const ask = (system, user) =>
+    const ask = (system, user, task) =>
       complete({
         model: chosen,
+        task,
         messages: [
           { role: "system", content: system },
           { role: "user", content: user },
@@ -102,7 +103,7 @@ export function createDigests({ dir, complete, model }) {
     const jobs = posts
       .filter((_, i) => !digests[i])
       .map(async (post) => {
-        const digest = await ask(DIGEST_PROMPT, essay(post));
+        const digest = await ask(DIGEST_PROMPT, essay(post), "digest");
         await save(post.id, {
           hash: hash(post.content),
           model: chosen,
@@ -114,6 +115,7 @@ export function createDigests({ dir, complete, model }) {
         ask(
           PROFILE_PROMPT,
           posts.slice(0, PROFILE_POSTS).map(essay).join("\n\n"),
+          "voice",
         ).then((digest) =>
           save("_voice", { hash: profileHash(posts), model: chosen, digest }),
         ),

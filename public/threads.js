@@ -16,6 +16,12 @@ function notify() {
   for (const fn of listeners) fn();
 }
 
+const doneListeners = new Set();
+
+export function onThreadDone(fn) {
+  doneListeners.add(fn);
+}
+
 export function newId() {
   return crypto.randomUUID();
 }
@@ -79,7 +85,8 @@ export async function runThread(thread, prompt, options) {
   const messages = [
     {
       role: "system",
-      content: systemPrompt(publishedPosts(), publishedProfile()),
+      content:
+        options.system ?? systemPrompt(publishedPosts(), publishedProfile()),
     },
     ...history(thread),
   ];
@@ -99,6 +106,7 @@ export async function runThread(thread, prompt, options) {
     await streamChat({
       model: thread.model,
       messages,
+      task: options.task,
       signal: controller.signal,
       onText: (text) => {
         reply.content += text;
@@ -119,6 +127,7 @@ export async function runThread(thread, prompt, options) {
     running.delete(thread.id);
     persist();
     onUpdate();
+    for (const fn of doneListeners) fn();
   }
 }
 
