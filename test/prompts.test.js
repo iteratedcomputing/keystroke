@@ -1,0 +1,41 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { SYSTEM_PROMPT, systemPrompt } from "../public/prompts.js";
+
+test("the system prompt is unchanged without published posts", () => {
+  assert.equal(systemPrompt(), SYSTEM_PROMPT);
+});
+
+test("published posts are attached as digests with sources and a voice", () => {
+  const prompt = systemPrompt(
+    [
+      {
+        title: 'More "Is" Less',
+        date: "2026-10-27",
+        url: "https://krmannix.substack.com/p/more-is-less",
+        content: "The whole essay, which should not be sent.",
+        digest: "**Thesis:** growth without headcount.",
+        sources: [{ title: "AP", url: "https://apnews.com/x" }],
+      },
+      {
+        title: "Pending",
+        date: "2026-11-03",
+        url: "https://krmannix.substack.com/p/pending",
+        content: "Also not sent.",
+        subtitle: "A subtitle",
+        digest: "",
+        sources: [],
+      },
+    ],
+    "- dry, direct",
+  );
+  assert.ok(prompt.startsWith(SYSTEM_PROMPT));
+  assert.match(prompt, /edit blocks must quote the current draft only/);
+  assert.match(prompt, /<voice>\n- dry, direct\n<\/voice>/);
+  assert.match(
+    prompt,
+    /<published title="More 'Is' Less" date="2026-10-27" url="https:\/\/krmannix\.substack\.com\/p\/more-is-less">\n\*\*Thesis:\*\* growth without headcount\.\n\nSources cited:\n- \[AP\]\(https:\/\/apnews\.com\/x\)\n<\/published>/,
+  );
+  assert.match(prompt, /p\/pending">\nA subtitle\n<\/published>/);
+  assert.doesNotMatch(prompt, /not be sent|not sent/);
+});

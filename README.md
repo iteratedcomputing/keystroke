@@ -19,7 +19,7 @@ rebuild the app after moving the repo or switching node versions; its logs
 go to `~/Library/Logs/keystroke.log`. publishing and timers need a hook:
 `cp hooks/wordcount.sh hook` and edit it. `./hook` and `hooks/local/` are
 gitignored. env overrides: `KEYSTROKE_HOOK`, `KEYSTROKE_DRAFTS_DIR`,
-`KEYSTROKE_IDEAS_DIR`, `KEYSTROKE_STATE_DIR`, `PORT`, `KEYSTROKE_OPEN=0`.
+`KEYSTROKE_IDEAS_DIR`, `KEYSTROKE_PUBLISHED_DIR`, `KEYSTROKE_STATE_DIR`, `PORT`, `KEYSTROKE_OPEN=0`.
 
 ## how it works
 
@@ -29,7 +29,11 @@ gitignored. env overrides: `KEYSTROKE_HOOK`, `KEYSTROKE_DRAFTS_DIR`,
    update the same file. `new`
    (cmd+shift+n) saves and starts a blank page
 3. `publish` runs your hook on the post right now
-4. `timer` picks a duration (10, 15, 30, 45, or 60 minutes) and starts the
+4. `substack` (cmd+shift+c) copies the draft as rich text to paste into
+   substack's editor. a leading `# heading` becomes the title and an italic
+   line or `## heading` under it the subtitle; both are left out of the body
+   and have their own copy buttons
+5. `timer` picks a duration (10, 15, 30, 45, or 60 minutes) and starts the
    clock on whatever you have so far. at zero, keystroke writes the post to a
    markdown file and runs your hook with it
 
@@ -41,6 +45,16 @@ gitignored. env overrides: `KEYSTROKE_HOOK`, `KEYSTROKE_DRAFTS_DIR`,
   `ideas/` (gitignored, `KEYSTROKE_IDEAS_DIR` to move it): the `# heading`
   is its title, optional `stage:` and `created:` front matter sit above,
   and anything below is your notes. `×` moves it to `ideas/archive/`
+- **published** (left): set `KEYSTROKE_SUBSTACK` (e.g. `krmannix.substack.com`)
+  in `.env` and keystroke syncs your substack posts from its rss feed into
+  `published/` (gitignored, one markdown file per post) each time it opens.
+  in the background, a model turns each post into a short digest (thesis,
+  summary, key claims, best lines, callbacks) and writes one voice profile
+  across your recent posts, cached in `published/.digests/` and redone only
+  when a post changes. links you cited are pulled out without a model.
+  feedback requests get the digests, sources, and voice profile instead of
+  full posts. `KEYSTROKE_DIGEST_MODEL` picks the model (defaults to your
+  first feedback model); hover a post to read its digest
 - **feedback** (cmd+l, right): chat with any [openrouter](https://openrouter.ai)
   model about the whole draft. each tab is a model, so `send to all` runs the
   same prompt against several side by side. the default prompt asks for

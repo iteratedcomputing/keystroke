@@ -8,3 +8,4 @@ hooks/local/
 .env
 ideas/
 /public/vendor/
+published/

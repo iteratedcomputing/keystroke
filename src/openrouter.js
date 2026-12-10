@@ -77,6 +77,27 @@ export function createOpenRouter({ apiKey, fetchImpl = fetch }) {
       return null;
     },
 
+    async complete({ model, messages, signal }) {
+      if (!apiKey) throw new Error("set OPENROUTER_API_KEY in .env");
+      const response = await fetchImpl(`${API}/chat/completions`, {
+        method: "POST",
+        headers: {
+          ...HEADERS,
+          authorization: `Bearer ${apiKey}`,
+          "content-type": "application/json",
+        },
+        body: JSON.stringify({ model, messages }),
+        signal,
+      });
+      if (!response.ok) throw new Error(await upstreamError(response));
+      const { choices } = await response.json();
+      const content = choices?.[0]?.message?.content;
+      if (typeof content !== "string" || !content.trim()) {
+        throw new Error(`${model} returned an empty reply`);
+      }
+      return content.trim();
+    },
+
     async models() {
       if (modelsCache && Date.now() - modelsCache.at < MODELS_TTL_MS) {
         return modelsCache.list;

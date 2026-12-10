@@ -480,6 +480,56 @@ button.subtle:hover {
 }
 
 .destinations,
+.published {
+  list-style: none;
+  padding: 0;
+  margin: 0;
+  max-height: 180px;
+  overflow-y: auto;
+}
+
+.published li {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  padding: 5px 8px;
+  border-radius: 6px;
+  transition: background 0.15s;
+}
+
+.published li:hover {
+  background: var(--raised);
+}
+
+.published .title {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  color: var(--text);
+  font-family: var(--sans);
+  font-size: 13px;
+  text-decoration: none;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.published .title:hover {
+  color: var(--accent);
+}
+
+.published .when {
+  flex-shrink: 0;
+  font-size: 11px;
+  color: var(--faint);
+}
+
+h2 button.sync {
+  margin-left: auto;
+  padding: 0 6px;
+  font-size: 11px;
+  text-transform: none;
+}
+
 .ideas {
   list-style: none;
   padding: 0;
@@ -1414,4 +1464,52 @@ kbd {
     opacity: 0;
     transform: translateY(-3px);
   }
+}
+
+.copy-wrap {
+  position: relative;
+}
+
+.copy-menu {
+  position: absolute;
+  top: calc(100% + 8px);
+  right: 0;
+  z-index: 20;
+  width: 260px;
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 2px;
+  padding: 10px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.45);
+  animation: slide-in 0.12s ease-out;
+}
+
+.copy-menu[hidden] {
+  display: none;
+}
+
+.copy-note {
+  margin: 0 0 6px;
+  padding: 0 8px;
+  font-size: 12px;
+  line-height: 1.45;
+  color: var(--text);
+  overflow-wrap: anywhere;
+}
+
+.copy-menu button {
+  text-align: left;
+}
+
+.copy-menu button[hidden] {
+  display: none;
+}
+
+.copy-menu button:hover {
+  color: var(--accent);
+  background: var(--accent-soft);
 }

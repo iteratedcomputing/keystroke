@@ -14,6 +14,8 @@ import {
 import { resolveDraftsDir, saveDraft } from "./drafts.js";
 import { createIdeas, resolveIdeasDir } from "./ideas.js";
 import { createLinkPreviews, validPreviewUrl } from "./links.js";
+import { createSubstack, resolvePublishedDir } from "./substack.js";
+import { createDigests } from "./digest.js";
 import { createOpenRouter, validateChat } from "./openrouter.js";
 import { createStore, expandHome, resolveStateDir } from "./store.js";
 
@@ -102,16 +104,43 @@ export function createApp({
   draftsDir = resolveDraftsDir(env),
   stateDir = resolveStateDir(env),
   ideasDir = resolveIdeasDir(env),
+  publishedDir = resolvePublishedDir(env),
   fetchImpl = fetch,
 } = {}) {
   const resolvedPublicDir = path.resolve(publicDir);
   const store = createStore({ dir: stateDir, defaultDraftsDir: draftsDir });
   const ideas = createIdeas({ dir: ideasDir });
   const links = createLinkPreviews({ fetchImpl });
+  const substack = createSubstack({
+    dir: publishedDir,
+    publication: env.KEYSTROKE_SUBSTACK,
+    fetchImpl,
+  });
   const openrouter = createOpenRouter({
     apiKey: env.OPENROUTER_API_KEY,
     fetchImpl,
   });
+  const digests = createDigests({
+    dir: publishedDir,
+    complete: openrouter.complete,
+    model: async () =>
+      env.KEYSTROKE_DIGEST_MODEL || (await store.config()).models[0],
+  });
+
+  async function published({ retry = false } = {}) {
+    const posts = await substack.list();
+    const summary = await digests.attach(posts);
+    if (summary.pending && openrouter.configured && (retry || !digests.error)) {
+      digests.refresh(posts);
+    }
+    return {
+      ...summary,
+      digesting: digests.running,
+      error: digests.error,
+      ai: openrouter.configured,
+    };
+  }
+
   const markedDir = path.join(__dirname, "..", "node_modules", "marked", "lib");
 
   return http.createServer(async (req, res) => {
@@ -128,6 +157,10 @@ export function createApp({
         draftsDir: config.destinations.find((d) => d.enabled).path,
         home: homedir(),
         ai: { configured: openrouter.configured },
+        substack: {
+          configured: substack.configured,
+          publication: substack.publication,
+        },
       });
       return;
     }
@@ -206,6 +239,21 @@ export function createApp({
       }
       try {
         sendJson(res, 200, await links.preview(target));
+      } catch (error) {
+        sendJson(res, 502, { error: error.message });
+      }
+      return;
+    }
+
+    if (req.method === "GET" && urlPath === "/api/published") {
+      sendJson(res, 200, await published());
+      return;
+    }
+
+    if (req.method === "POST" && urlPath === "/api/published/sync") {
+      try {
+        await substack.sync();
+        sendJson(res, 200, await published({ retry: true }));
       } catch (error) {
         sendJson(res, 502, { error: error.message });
       }

@@ -30,6 +30,22 @@
       <div class="timer" id="timer" hidden>--:--</div>
       <div class="actions">
         <button class="ghost" id="preview-toggle" hidden>preview</button>
+        <div class="copy-wrap">
+          <button
+            class="ghost"
+            id="copy-substack"
+            title="copy for substack (⌘⇧C)"
+            hidden
+          >
+            substack
+          </button>
+          <div class="copy-menu" id="copy-menu" hidden>
+            <p class="copy-note" id="copy-note"></p>
+            <button class="subtle" data-copy="title">copy title</button>
+            <button class="subtle" data-copy="subtitle">copy subtitle</button>
+            <button class="subtle" data-copy="body">copy body again</button>
+          </div>
+        </div>
         <button class="ghost" id="new-post" hidden>new</button>
         <button class="ghost" id="save" hidden>save</button>
         <button class="ghost" id="start-timer" hidden>timer</button>
@@ -68,6 +84,14 @@
           </form>
           <button class="subtle" id="pick-folder" hidden>choose folder…</button>
           <p class="error" id="destination-error" hidden></p>
+        </div>
+        <div class="panel" id="published-panel" hidden>
+          <h2>
+            published <span class="count" id="published-count"></span>
+            <button class="subtle sync" id="published-sync">sync</button>
+          </h2>
+          <ul class="published" id="published"></ul>
+          <p class="empty" id="published-status" hidden></p>
         </div>
         <div class="panel grow">
           <h2>ideas <span class="count" id="idea-count"></span></h2>

@@ -495,3 +495,96 @@ test("link previews are fetched once and cached", async (t) => {
   const bad = await fetch(`${base}/api/link-preview?url=file%3A%2F%2F%2Fx`);
   assert.equal(bad.status, 400);
 });
+
+test("published posts sync from the substack feed into markdown files", async (t) => {
+  const publishedDir = tempDir("published");
+  const { impl, calls } = fakeFetch(
+    async () =>
+      new Response(
+        "<rss><item><title>Hello</title><link>https://a.substack.com/p/hello</link><pubDate>Tue, 03 Nov 2026 12:00:00 GMT</pubDate><content:encoded><![CDATA[<p>Hi there.</p>]]></content:encoded></item></rss>",
+      ),
+  );
+  const app = createApp({
+    stateDir: tempDir("state"),
+    publishedDir,
+    fetchImpl: impl,
+    env: { KEYSTROKE_SUBSTACK: "a.substack.com" },
+  });
+  t.after(() => app.close());
+  const base = await listen(app);
+  const status = await (await fetch(`${base}/api/status`)).json();
+  assert.deepEqual(status.substack, {
+    configured: true,
+    publication: "a.substack.com",
+  });
+  const synced = await (
+    await fetch(`${base}/api/published/sync`, { method: "POST", body: "{}" })
+  ).json();
+  assert.equal(calls[0].url, "https://a.substack.com/feed");
+  assert.deepEqual(synced, {
+    posts: [
+      {
+        id: "2026-11-03-hello",
+        title: "Hello",
+        subtitle: "",
+        url: "https://a.substack.com/p/hello",
+        date: "2026-11-03",
+        content: "Hi there.",
+        digest: "",
+        sources: [],
+      },
+    ],
+    profile: "",
+    pending: 2,
+    digesting: false,
+    error: "",
+    ai: false,
+  });
+  assert.match(
+    await readFile(path.join(publishedDir, "2026-11-03-hello.md"), "utf8"),
+    /^---\ntitle: Hello\n/,
+  );
+});
+
+test("published posts are digested in the background when a key is set", async (t) => {
+  const publishedDir = tempDir("published");
+  const { impl, calls } = fakeFetch(async (url, init) => {
+    if (url.endsWith("/feed")) {
+      return new Response(
+        "<rss><item><title>Hello</title><link>https://a.substack.com/p/hello</link><pubDate>Tue, 03 Nov 2026 12:00:00 GMT</pubDate><content:encoded><![CDATA[<p>Hi there.</p>]]></content:encoded></item></rss>",
+      );
+    }
+    const { messages } = JSON.parse(init.body);
+    return Response.json({
+      choices: [{ message: { content: `card ${messages.length}` } }],
+    });
+  });
+  const app = createApp({
+    stateDir: tempDir("state"),
+    publishedDir,
+    fetchImpl: impl,
+    env: {
+      KEYSTROKE_SUBSTACK: "a.substack.com",
+      OPENROUTER_API_KEY: "test-key",
+      KEYSTROKE_DIGEST_MODEL: "cheap/model",
+    },
+  });
+  t.after(() => app.close());
+  const base = await listen(app);
+  const synced = await (
+    await fetch(`${base}/api/published/sync`, { method: "POST", body: "{}" })
+  ).json();
+  assert.equal(synced.digesting, true);
+  let state = synced;
+  for (let i = 0; i < 50 && state.pending; i++) {
+    await new Promise((resolve) => setTimeout(resolve, 10));
+    state = await (await fetch(`${base}/api/published`)).json();
+  }
+  assert.equal(state.pending, 0);
+  assert.equal(state.posts[0].digest, "card 2");
+  assert.equal(state.profile, "card 2");
+  const models = calls
+    .filter((c) => c.url.endsWith("/chat/completions"))
+    .map((c) => JSON.parse(c.init.body).model);
+  assert.deepEqual(models, ["cheap/model", "cheap/model"]);
+});

@@ -9,6 +9,35 @@ export const SYSTEM_PROMPT = [
   "Leave new empty to suggest a deletion.",
 ].join(" ");
 
+function attribute(value) {
+  return String(value).replace(/"/g, "'");
+}
+
+function reference(post) {
+  const body = post.digest || post.subtitle || "(not summarized yet)";
+  const sources = (post.sources || []).map((s) => `- [${s.title}](${s.url})`);
+  return [
+    `<published title="${attribute(post.title)}" date="${post.date}" url="${post.url}">`,
+    body,
+    ...(sources.length ? ["", "Sources cited:", ...sources] : []),
+    "</published>",
+  ].join("\n");
+}
+
+export function systemPrompt(published = [], profile = "") {
+  if (!published.length) return SYSTEM_PROMPT;
+  return [
+    SYSTEM_PROMPT,
+    "",
+    "For reference, the writer has already published the essays below. Each is a short digest, not the full text.",
+    "Use them to match their voice, point out connections to or contradictions with earlier posts, flag arguments they have already made, and suggest callbacks where they fit.",
+    "Never suggest edits to these essays: edit blocks must quote the current draft only.",
+    ...(profile ? ["", "<voice>", profile, "</voice>"] : []),
+    "",
+    ...published.map(reference),
+  ].join("\n");
+}
+
 export const DRAFT_PROMPT = `Give me structured feedback on this draft:
 
 1. Clarity: is the main point clear? Where would a reader get lost?

@@ -20,6 +20,8 @@ import { applyEdit, linkEdit } from "./editing.js";
 import { createEditor } from "./editor.js";
 import { initSuggestions, renderSuggestions } from "./suggestions.js";
 import { onThreadsChanged } from "./threads.js";
+import { initPublished } from "./published.js";
+import { substackHtml, substackParts } from "./copy.js";
 import { closeFind, findEdited, initFind, openFind, step } from "./find.js";
 
 const SESSION_KEY = "keystroke.session";
@@ -95,6 +97,8 @@ function show(name) {
   const writing = name === "write";
   $("timer").hidden = !(writing && timed());
   $("preview-toggle").hidden = !writing;
+  $("copy-substack").hidden = !writing;
+  if (!writing) closeCopyMenu();
   $("ship-now").hidden = !(writing && timed());
   for (const id of ["new-post", "save", "start-timer"]) {
     $(id).hidden = !(writing && !timed());
@@ -368,6 +372,81 @@ function togglePreview() {
 
 $("preview-toggle").addEventListener("click", togglePreview);
 
+async function writeClipboard({ html, text }) {
+  const bridge = window.webkit?.messageHandlers?.keystroke;
+  if (bridge) {
+    bridge.postMessage({ type: "copy", html: html || "", text });
+    return;
+  }
+  if (html && window.ClipboardItem) {
+    await navigator.clipboard.write([
+      new ClipboardItem({
+        "text/html": new Blob([html], { type: "text/html" }),
+        "text/plain": new Blob([text], { type: "text/plain" }),
+      }),
+    ]);
+    return;
+  }
+  await navigator.clipboard.writeText(text);
+}
+
+function substackDraft() {
+  const parts = substackParts({
+    title: session.title,
+    content: editor.value,
+  });
+  return { ...parts, html: substackHtml(marked.parse(parts.body)) };
+}
+
+async function copyPart(part) {
+  const draft = substackDraft();
+  const note = $("copy-note");
+  try {
+    if (part === "body") {
+      await writeClipboard({ html: draft.html, text: draft.body });
+      const words = draft.body.split(/\s+/).filter(Boolean).length;
+      note.textContent = `copied ${words} words as rich text. paste into the substack body.`;
+    } else {
+      await writeClipboard({ text: draft[part] });
+      note.textContent = `copied ${part}: ${draft[part]}`;
+    }
+  } catch (error) {
+    note.textContent = `copy failed: ${error.message}`;
+  }
+}
+
+function closeCopyMenu() {
+  $("copy-menu").hidden = true;
+  $("copy-substack").classList.remove("active");
+}
+
+function copyForSubstack() {
+  if (!writing()) return;
+  const draft = substackDraft();
+  for (const button of $("copy-menu").querySelectorAll("[data-copy]")) {
+    const part = button.dataset.copy;
+    button.hidden = part !== "body" && !draft[part];
+    button.title = part === "body" ? "" : draft[part];
+  }
+  $("copy-menu").hidden = false;
+  $("copy-substack").classList.add("active");
+  copyPart("body");
+}
+
+$("copy-substack").addEventListener("click", () =>
+  $("copy-menu").hidden ? copyForSubstack() : closeCopyMenu(),
+);
+$("copy-menu").addEventListener("click", (event) => {
+  const part = event.target.closest("[data-copy]")?.dataset.copy;
+  if (part) copyPart(part);
+});
+document.addEventListener("mousedown", (event) => {
+  if (!event.target.closest(".copy-wrap")) closeCopyMenu();
+});
+document.addEventListener("keydown", (event) => {
+  if (event.key === "Escape") closeCopyMenu();
+});
+
 window.keystroke = {
   save: () => !$("screen-write").hidden && !timed() && save(),
   newPost: () => !$("screen-write").hidden && !timed() && newPost(),
@@ -380,6 +459,7 @@ window.keystroke = {
   findPrevious: () => writing() && step(-1),
   folderPicked,
   togglePreview: () => !$("screen-write").hidden && togglePreview(),
+  copyForSubstack,
   draftsDir: () => status?.draftsDir,
 };
 
@@ -451,6 +531,11 @@ document.addEventListener("keydown", (event) => {
   if (key === "g") {
     event.preventDefault();
     step(event.shiftKey ? -1 : 1);
+    return;
+  }
+  if (key === "c" && event.shiftKey) {
+    event.preventDefault();
+    copyForSubstack();
     return;
   }
   if (key === "l" && !event.shiftKey) {
@@ -528,6 +613,7 @@ async function init() {
     renderDraft: renderChat,
   });
   initSuggestions({ editor, session: () => session, persist: saveSession });
+  initPublished(status, renderChat);
   onThreadsChanged(renderSuggestions);
   if (!$("sidebar-right").hidden) passagesOpened();
   applyLayout();
