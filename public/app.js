@@ -16,6 +16,7 @@ import {
   sessionChanged as passagesSessionChanged,
 } from "./passages.js";
 import { displayPath, folderPicked, initLeftSidebar } from "./sidebar-left.js";
+import { applyEdit, linkEdit, wrapSelection } from "./editing.js";
 
 const SESSION_KEY = "keystroke.session";
 const LAYOUT_KEY = "keystroke.layout";
@@ -341,6 +342,13 @@ function renderDone({ ok, heading, message, output }) {
   show("done");
 }
 
+function insertLink() {
+  const editor = $("editor");
+  if (editor.disabled || document.activeElement !== editor) return;
+  const { selectionStart, selectionEnd, value } = editor;
+  applyEdit(editor, linkEdit(value, selectionStart, selectionEnd));
+}
+
 function togglePreview() {
   const preview = $("preview");
   preview.hidden = !preview.hidden;
@@ -357,6 +365,7 @@ window.keystroke = {
   toggleLeft: () => writing() && toggleLeft(),
   toggleRight: () => writing() && toggleRight(),
   askSelection: () => writing() && askSelection(),
+  insertLink: () => writing() && insertLink(),
   folderPicked,
   togglePreview: () => !$("screen-write").hidden && togglePreview(),
   draftsDir: () => status?.draftsDir,
@@ -398,6 +407,15 @@ $("title").addEventListener("input", edited);
 $("editor").addEventListener("input", edited);
 
 $("editor").addEventListener("keydown", (event) => {
+  if (!event.metaKey && !event.ctrlKey && !event.altKey && !event.isComposing) {
+    const { selectionStart, selectionEnd, value } = event.target;
+    const wrap = wrapSelection(value, selectionStart, selectionEnd, event.key);
+    if (wrap) {
+      event.preventDefault();
+      applyEdit(event.target, wrap);
+      return;
+    }
+  }
   if (event.key === "Tab") {
     event.preventDefault();
     const editor = event.target;
@@ -417,9 +435,10 @@ document.addEventListener("keydown", (event) => {
     toggleLeft();
     return;
   }
-  if (key === "k" && !event.shiftKey) {
+  if (key === "k") {
     event.preventDefault();
-    askSelection();
+    if (event.shiftKey) askSelection();
+    else insertLink();
     return;
   }
   if (key === "l" && !event.shiftKey) {
