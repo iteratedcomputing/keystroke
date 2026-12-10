@@ -13,6 +13,7 @@ import {
 } from "./hook.js";
 import {
   draftTitle,
+  insideDir,
   listDrafts,
   readDraftFile,
   resolveDraftsDir,
@@ -74,17 +75,21 @@ async function readJsonBody(req, res) {
   return null;
 }
 
-function previousFiles(body) {
-  const files = {};
-  if (body.files && typeof body.files === "object") {
-    for (const [dir, file] of Object.entries(body.files)) {
-      if (typeof file === "string") files[path.resolve(dir)] = file;
-    }
-  }
-  if (typeof body.file === "string") {
-    files[path.dirname(path.resolve(body.file))] ??= body.file;
-  }
-  return files;
+function openFiles(body, destinations) {
+  const candidates = [
+    ...(body.files && typeof body.files === "object"
+      ? Object.values(body.files)
+      : []),
+    body.file,
+  ];
+  return [
+    ...new Set(
+      candidates
+        .filter((file) => typeof file === "string" && file.endsWith(".md"))
+        .map((file) => path.resolve(file))
+        .filter((file) => destinations.some((d) => insideDir(file, d.path))),
+    ),
+  ];
 }
 
 function serveStatic(res, publicDir, urlPath) {
@@ -353,22 +358,28 @@ export function createApp({
       }
       const config = await store.config();
       const targets = config.destinations.filter((d) => d.enabled);
-      const previous = previousFiles(body);
+      const open = openFiles(body, config.destinations);
+      const writes = open.length
+        ? open.map((file) => ({
+            dir: config.destinations.find((d) => insideDir(file, d.path)).path,
+            file,
+          }))
+        : targets.map(({ path: dir }) => ({ dir }));
       const files = {};
       try {
-        for (const { path: dir } of targets) {
+        for (const { dir, file } of writes) {
           files[dir] = await saveDraft({
             dir,
             title: body.title,
             content: body.content,
-            file: previous[dir],
+            file,
           });
         }
       } catch (error) {
         sendJson(res, 500, { error: error.message, files });
         return;
       }
-      sendJson(res, 200, { file: files[targets[0].path], files });
+      sendJson(res, 200, { file: Object.values(files)[0], files });
       return;
     }
 

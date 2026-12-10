@@ -42,7 +42,11 @@ function normalizeKey(key) {
   return [...parts.sort(), name].join("-");
 }
 
-const RESERVED = new Set([...RESERVED_KEYS].map(normalizeKey));
+const UNWANTED_KEYS = ["Shift-Alt-ArrowUp", "Shift-Alt-ArrowDown"];
+
+const RESERVED = new Set(
+  [...RESERVED_KEYS, ...UNWANTED_KEYS].map(normalizeKey),
+);
 
 function reserved(binding) {
   return [binding.key, binding.mac].some((k) => RESERVED.has(normalizeKey(k)));

@@ -9,6 +9,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, WKNavigationDelegate, 
   private var window: NSWindow!
   private var webView: WKWebView!
   private var server: Process?
+  private var quitting = false
   private let info = Bundle.main.infoDictionary ?? [:]
   private let speech = SFSpeechRecognizer()
   private let audio = AVAudioEngine()
@@ -56,6 +57,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, WKNavigationDelegate, 
   func applicationShouldTerminateAfterLastWindowClosed(_ sender: NSApplication) -> Bool { true }
 
   func applicationWillTerminate(_ notification: Notification) {
+    quitting = true
     server?.terminate()
     server?.waitUntilExit()
   }
@@ -77,6 +79,15 @@ final class AppDelegate: NSObject, NSApplicationDelegate, WKNavigationDelegate, 
       process.standardOutput = handle
       process.standardError = handle
     }
+    process.terminationHandler = { _ in
+      DispatchQueue.main.async {
+        if !self.quitting {
+          self.showError(
+            "the keystroke server stopped. if another keystroke is still running on port \(self.port), quit it and reopen. details in ~/Library/Logs/keystroke.log"
+          )
+        }
+      }
+    }
     do {
       try process.run()
       server = process
@@ -90,6 +101,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, WKNavigationDelegate, 
     request.timeoutInterval = 1
     URLSession.shared.dataTask(with: request) { _, response, _ in
       DispatchQueue.main.async {
+        guard self.server?.isRunning == true else { return }
         if (response as? HTTPURLResponse)?.statusCode == 200 {
           self.webView.load(URLRequest(url: self.url))
         } else if attempts > 0 {

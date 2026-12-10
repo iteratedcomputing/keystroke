@@ -26,7 +26,8 @@ gitignored. env overrides: `KEYSTROKE_HOOK`, `KEYSTROKE_DRAFTS_DIR`,
 1. keystroke opens straight into a blank page with a live markdown preview
 2. `save` (cmd+s) writes the post to `~/Documents/keystroke` (or every
    folder ticked in the left sidebar) as `YYYY-MM-DD-slug.md`; later saves
-   update the same file. `new`
+   update the same file, and a post opened from the tree always saves back
+   to the file it came from, subfolders included. `new`
    (cmd+shift+n) saves and starts a blank page
 3. `publish` runs your hook on the post right now
 4. `substack` (cmd+shift+c) copies the draft as rich text to paste into
