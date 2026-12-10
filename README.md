@@ -96,7 +96,9 @@ gitignored. env overrides: `KEYSTROKE_HOOK`, `KEYSTROKE_DRAFTS_DIR`,
   same prompt against several side by side. the default prompt asks for
   structured feedback on clarity, structure, and turns of phrase. concrete
   rewrites show up inline in the draft as a diff (old text struck in red, new
-  text in green) with ✓ to apply and ✕ to dismiss, and as diffs in the chat
+  text in green) with ✓ to apply and ✕ to dismiss; ✎ (or double-click the green
+  text) turns the suggestion into an edit box so you can tweak it, and enter
+  or ✓ applies your version (shift+enter for a new line, esc to back out), and as diffs in the chat
 - **proofread** (right): one click sends the draft to a fast, cheap model
   (`anthropic/claude-haiku-5.5` by default; change it in the box) for a
   punch list of typos, grammar, doubled words, punctuation, and word choice.
