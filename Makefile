@@ -21,5 +21,6 @@ app: build
 install-app: app
 	rm -rf ~/Applications/Keystroke.app
 	mkdir -p ~/Applications
-	cp -R build/Keystroke.app ~/Applications/
+	mv build/Keystroke.app ~/Applications/
+	rm -rf build
 	@echo "installed ~/Applications/Keystroke.app"
