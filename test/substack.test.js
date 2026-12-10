@@ -3,29 +3,29 @@ import assert from "node:assert/strict";
 import { feedUrl, htmlToMarkdown, parseFeed } from "../src/substack.js";
 
 const feed = `<rss><channel><title>Nights &amp; Weekends</title>
-<item><title><![CDATA[More Is Less]]></title>
-<description><![CDATA[Growth without headcount]]></description>
-<link>https://krmannix.substack.com/p/more-is-less</link>
+<item><title><![CDATA[Fewer Meetings]]></title>
+<description><![CDATA[Less talk, more work]]></description>
+<link>https://example.substack.com/p/fewer-meetings</link>
 <pubDate>Tue, 27 Oct 2026 20:16:04 GMT</pubDate>
 <content:encoded><![CDATA[<p>From the <a href="https://apnews.com/x">AP</a>:</p><div class="subscription-widget-wrap-editor"><div class="preamble"><p class="cta-caption">Thanks for reading! Subscribe.</p></div><form><input type="email"></form></div><blockquote><p>Microsoft has offered buyouts.</p></blockquote><h3>Organizational pressures</h3><p>It&#8217;s <em>truly</em> <strong>bonkers</strong>.</p><ul><li>one</li><li>two</li></ul>]]></content:encoded>
 </item></channel></rss>`;
 
 test("the feed url comes from a host or a full url", () => {
   assert.equal(
-    feedUrl("krmannix.substack.com"),
-    "https://krmannix.substack.com/feed",
+    feedUrl("example.substack.com"),
+    "https://example.substack.com/feed",
   );
   assert.equal(
-    feedUrl("https://krmannix.substack.com/archive"),
-    "https://krmannix.substack.com/feed",
+    feedUrl("https://example.substack.com/archive"),
+    "https://example.substack.com/feed",
   );
   assert.equal(feedUrl(""), null);
 });
 
 test("feed items become markdown posts without subscribe widgets", () => {
   const [post] = parseFeed(feed);
-  assert.equal(post.title, "More Is Less");
-  assert.equal(post.subtitle, "Growth without headcount");
+  assert.equal(post.title, "Fewer Meetings");
+  assert.equal(post.subtitle, "Less talk, more work");
   assert.equal(post.date, "2026-10-27");
   assert.equal(
     post.content,

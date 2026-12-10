@@ -73,7 +73,7 @@ gitignored. env overrides: `KEYSTROKE_HOOK`, `KEYSTROKE_DRAFTS_DIR`,
   (`write it` does the same when there is research); it stays
   docked across tabs and launches on the tab you left it on, reloads when the window regains focus,
   and `expand` or `×` takes it full width or closes it. right-click an idea to open, write, or archive it
-- **published** (left): set `KEYSTROKE_SUBSTACK` (e.g. `krmannix.substack.com`)
+- **published** (left): set `KEYSTROKE_SUBSTACK` (e.g. `example.substack.com`)
   in `.env` and keystroke syncs your substack posts from its rss feed into
   `published/` (gitignored, one markdown file per post) each time it opens.
   set `KEYSTROKE_BLOG_DIRS` (colon separated, e.g. a jekyll `_posts` folder)

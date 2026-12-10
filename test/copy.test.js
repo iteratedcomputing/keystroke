@@ -6,11 +6,11 @@ test("a leading heading and italic line become title and subtitle", () => {
   assert.deepEqual(
     substackParts({
       title: "",
-      content: "\n# More Is Less\n\n*Growth without headcount*\n\nFirst line.",
+      content: "\n# Fewer Meetings\n\n*Less talk, more work*\n\nFirst line.",
     }),
     {
-      title: "More Is Less",
-      subtitle: "Growth without headcount",
+      title: "Fewer Meetings",
+      subtitle: "Less talk, more work",
       body: "First line.",
     },
   );

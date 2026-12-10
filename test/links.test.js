@@ -4,11 +4,11 @@ import { linkAt } from "../public/links.js";
 import { parsePreview, validPreviewUrl } from "../src/links.js";
 
 test("links are found under the cursor in markdown and bare form", () => {
-  const line = "see [my post](https://krmannix.com/a) or https://example.com.";
+  const line = "see [my post](https://example.blog/a) or https://example.com.";
   assert.deepEqual(linkAt(line, 6), {
     from: 4,
     to: 37,
-    url: "https://krmannix.com/a",
+    url: "https://example.blog/a",
   });
   assert.deepEqual(linkAt(line, 45), {
     from: 41,
@@ -23,12 +23,12 @@ test("previews read open graph tags and fall back to the title", () => {
     <meta property="og:title" content="Less &amp; More">
     <meta content="A post about org charts." name="description">
     <meta property="og:image" content="/cover.png"></head></html>`;
-  assert.deepEqual(parsePreview(html, "https://www.krmannix.com/p/x"), {
-    url: "https://www.krmannix.com/p/x",
-    site: "krmannix.com",
+  assert.deepEqual(parsePreview(html, "https://www.example.blog/p/x"), {
+    url: "https://www.example.blog/p/x",
+    site: "example.blog",
     title: "Less & More",
     description: "A post about org charts.",
-    image: "https://www.krmannix.com/cover.png",
+    image: "https://www.example.blog/cover.png",
   });
   assert.equal(
     parsePreview("<title>Just a title</title>", "https://a.com").title,

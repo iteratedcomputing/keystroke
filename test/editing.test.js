@@ -49,9 +49,9 @@ test("a link with nothing selected selects the text placeholder", () => {
 });
 
 test("a selected url becomes the link target", () => {
-  const value = "go https://krmannix.com now";
+  const value = "go https://example.blog now";
   const edit = linkEdit(value, 3, 23);
-  assert.equal(applied(value, edit), "go [](https://krmannix.com) now");
+  assert.equal(applied(value, edit), "go [](https://example.blog) now");
   assert.equal(edit.selectionStart, 4);
   assert.equal(edit.selectionEnd, 4);
 });

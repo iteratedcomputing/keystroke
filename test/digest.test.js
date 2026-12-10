@@ -41,7 +41,7 @@ test("sources are links without substack plumbing, deduplicated", () => {
   assert.deepEqual(
     extractSources(
       "[AP](https://apnews.com/x) and [again](https://apnews.com/x#a) " +
-        "[Subscribe](https://krmannix.substack.com/subscribe?x=1) [me](mailto:a@b.c)",
+        "[Subscribe](https://example.substack.com/subscribe?x=1) [me](mailto:a@b.c)",
     ),
     [{ title: "AP", url: "https://apnews.com/x" }],
   );
