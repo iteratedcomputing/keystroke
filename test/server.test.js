@@ -7,6 +7,14 @@ import path from "node:path";
 import { browserOpener, createApp } from "../src/server.js";
 import { parseHookArgs } from "../src/hook.js";
 
+process.env.KEYSTROKE_STATE_DIR = mkdtempSync(
+  path.join(tmpdir(), "keystroke-state-"),
+);
+
+function tempDir(prefix) {
+  return mkdtempSync(path.join(tmpdir(), `keystroke-${prefix}-`));
+}
+
 function makeHook(script) {
   const dir = mkdtempSync(path.join(tmpdir(), "keystroke-test-"));
   const hookPath = path.join(dir, "hook");
@@ -244,4 +252,90 @@ test("status reports the drafts dir", async (t) => {
   const base = await listen(app);
   const body = await (await fetch(`${base}/api/status`)).json();
   assert.equal(body.draftsDir, draftsDir);
+});
+
+test("config defaults to the drafts dir and the default models", async (t) => {
+  const draftsDir = tempDir("drafts");
+  const app = createApp({ draftsDir, stateDir: tempDir("state") });
+  t.after(() => app.close());
+  const base = await listen(app);
+  const body = await (await fetch(`${base}/api/config`)).json();
+  assert.deepEqual(body.destinations, [{ path: draftsDir, enabled: true }]);
+  assert.ok(body.models.length > 0);
+});
+
+test("config rejects relative folders", async (t) => {
+  const app = createApp({ stateDir: tempDir("state") });
+  t.after(() => app.close());
+  const base = await listen(app);
+  const res = await fetch(`${base}/api/config`, {
+    method: "PUT",
+    body: JSON.stringify({ destinations: [{ path: "drafts" }] }),
+  });
+  assert.equal(res.status, 400);
+});
+
+test("save writes to every enabled destination", async (t) => {
+  const draftsDir = tempDir("drafts");
+  const second = tempDir("second");
+  const skipped = tempDir("skipped");
+  const app = createApp({ draftsDir, stateDir: tempDir("state") });
+  t.after(() => app.close());
+  const base = await listen(app);
+  const put = await fetch(`${base}/api/config`, {
+    method: "PUT",
+    body: JSON.stringify({
+      destinations: [
+        { path: draftsDir, enabled: true },
+        { path: second, enabled: true },
+        { path: skipped, enabled: false },
+      ],
+    }),
+  });
+  assert.equal(put.status, 200);
+  const save = async (body) =>
+    (
+      await fetch(`${base}/api/save`, {
+        method: "POST",
+        body: JSON.stringify(body),
+      })
+    ).json();
+  const first = await save({ title: "Both", content: "one" });
+  assert.deepEqual(Object.keys(first.files).sort(), [draftsDir, second].sort());
+  assert.equal(first.file, first.files[draftsDir]);
+  const again = await save({
+    title: "Both",
+    content: "two",
+    files: first.files,
+  });
+  assert.deepEqual(again.files, first.files);
+  assert.equal(await readFile(again.files[second], "utf8"), "two");
+});
+
+test("ideas can be added, listed newest first, and removed", async (t) => {
+  const app = createApp({ stateDir: tempDir("state") });
+  t.after(() => app.close());
+  const base = await listen(app);
+  const add = (text) =>
+    fetch(`${base}/api/ideas`, {
+      method: "POST",
+      body: JSON.stringify({ text }),
+    });
+  assert.equal((await add("   ")).status, 400);
+  const first = await (await add(" on gardening ")).json();
+  assert.equal(first.text, "on gardening");
+  await add("on bikes");
+  const list = await (await fetch(`${base}/api/ideas`)).json();
+  assert.deepEqual(
+    list.map((idea) => idea.text),
+    ["on bikes", "on gardening"],
+  );
+  const del = await fetch(`${base}/api/ideas/${first.id}`, {
+    method: "DELETE",
+  });
+  assert.equal(del.status, 200);
+  const missing = await fetch(`${base}/api/ideas/${first.id}`, {
+    method: "DELETE",
+  });
+  assert.equal(missing.status, 404);
 });
